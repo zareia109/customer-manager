@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پیوما | باشگاه مشتریان</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        body { opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease; }
+        body.loaded { opacity: 1; }
+
+        /* فقط در صفحه مشتریان هدر پین می‌شود */
+        body {
+            padding-top: 70px;
+        }
+        .topbar.fixed-topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            animation: slideDown 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes slideDown {
+            0% { transform: translateY(-100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        /* استایل انتخاب نشان مشتری */
+        .customer-type-dropdown {
+            position: relative;
+            direction: rtl;
+        }
+        .customer-type-selected {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px;
+            background: var(--white);
+            border: 2px solid rgba(10, 22, 40, 0.06);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+        .customer-type-selected:hover {
+            border-color: var(--primary);
+        }
+        .customer-type-selected .type-icon {
+            font-size: 26px;
+            line-height: 1;
+        }
+        .customer-type-selected .type-name {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+        .customer-type-selected .dropdown-arrow {
+            font-size: 12px;
+            color: var(--text-light);
+            transition: transform 0.3s ease;
+        }
+        .customer-type-dropdown.open .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+        .customer-type-dropdown-list {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            left: 0;
+            max-height: 260px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 2px solid rgba(10, 22, 40, 0.06);
+            border-radius: 14px;
+            box-shadow: var(--shadow-medium);
+            z-index: 100;
+            padding: 6px;
+        }
+        .customer-type-dropdown.open .customer-type-dropdown-list {
+            display: block;
+            animation: fadeInUp 0.25s ease;
+        }
+        .customer-type-search {
+            padding: 8px;
+            position: sticky;
+            top: 0;
+            background: #fff;
+            z-index: 2;
+            border-bottom: 1px solid rgba(10, 22, 40, 0.05);
+            margin-bottom: 6px;
+        }
+        .customer-type-search input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid rgba(10, 22, 40, 0.06);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            direction: rtl;
+        }
+        .customer-type-search input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(10, 22, 40, 0.04);
+        }
+        .customer-type-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-dark);
+            transition: all 0.2s ease;
+        }
+        .customer-type-option:hover {
+            background: rgba(10, 22, 40, 0.04);
+        }
+        .customer-type-option.pinned {
+            background: #f0f7ff;
+            border: 1px solid #cfe3ff;
+            position: sticky;
+            top: 55px;
+            z-index: 1;
+            margin-bottom: 4px;
+        }
+        .customer-type-option.pinned:hover {
+            background: #e3f0ff;
+        }
+        .customer-type-option .type-icon {
+            font-size: 22px;
+            width: 28px;
+            text-align: center;
+        }
+        .customer-type-option .type-name {
+            flex: 1;
+        }
+
+        /* استایل جدید برای جستجو و فیلتر در لیست مشتریان */
+        .customers-list-search {
+            display: flex;
+            gap: 10px;
+            padding: 0 20px 15px;
+            flex-wrap: wrap;
+        }
+        .customers-list-search input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 14px;
+            border: 2px solid rgba(10, 22, 40, 0.06);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            direction: rtl;
+        }
+        .customers-list-search input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(10, 22, 40, 0.04);
+        }
+        .customers-list-search select {
+            padding: 10px 14px;
+            border: 2px solid rgba(10, 22, 40, 0.06);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            background: white;
+            cursor: pointer;
+            outline: none;
+        }
+        .customers-list-search select:focus {
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar fixed-topbar">
+        <div>
+            <div class="brand-logo">piuuma</div>
+        </div>
+        <div class="topbar-actions">
+            <span id="userNameDisplay" style="font-weight:700;color:#0a1628;">👤 کاربر</span>
+            <button id="openAddCustomer" class="primary-button">افزودن مشتری</button>
+            <button id="hamburgerMenu" class="hamburger-menu" aria-label="منو">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="page" style="padding-bottom: 100px;">
+        <section class="dashboard">
+            <div class="map-card">
+                <div class="card-title">
+                    <div>
+                        <span class="club-title">باشگاه مشتریان <span class="star">✦</span></span>
+                        <span class="club-sub">● مدیریت هوشمند مشتریان</span>
+                    </div>
+                    <div id="customerCount" class="customer-count">۰ مشتری</div>
+                </div>
+                <div id="map"></div>
+                <div id="locationHelp" class="location-help">برای انتخاب مشتری، روی یکی از موقعیت‌ها کلیک کنید.</div>
+            </div>
+
+            <div class="customer-card">
+                <div id="emptyCustomer" class="empty-customer">
+                    <div class="empty-icon">👤</div>
+                    <h2>مشتری انتخاب نشده</h2>
+                </div>
+
+                <div id="customerDetails" class="customer-details" style="display:none;">
+                    <div class="customer-top">
+                        <div id="customerIcon" class="large-customer-icon">👤</div>
+                        <div>
+                            <h2 id="customerName">نام مشتری</h2>
+                            <p id="customerType">نوع مشتری</p>
+                        </div>
+                    </div>
+                    <div class="detail-list">
+                        <div class="detail-row"><span>شماره تماس</span><strong id="customerPhone">-</strong></div>
+                        <div class="detail-row"><span>آدرس</span><strong id="customerAddress">-</strong></div>
+                        <div class="detail-row"><span>وضعیت مشتری</span><strong id="customerStatus">-</strong></div>
+                    </div>
+                    <div id="invoiceManagementSection"></div>
+                    <div class="customer-actions">
+                        <button id="editCustomer" class="edit-button">✎ ویرایش مشتری</button>
+                        <button id="deleteCustomer" class="delete-button">🗑 حذف مشتری</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- بخش لیست مشتریان (پایین صفحه) -->
+        <section class="customers-list-section" id="customersListSection" style="display:none;">
+            <div class="customers-list-title">📋 لیست مشتریان</div>
+
+            <!-- نوار جستجو و فیلتر -->
+            <div class="customers-list-search">
+                <input type="text" id="customerSearchInput" placeholder="🔍 جستجو نام یا شماره...">
+                <select id="customerStatusFilter">
+                    <option value="all">همه وضعیت‌ها</option>
+                    <option value="active">فعال</option>
+                    <option value="identified">شناسایی‌شده</option>
+                    <option value="no-cooperation">عدم همکاری</option>
+                </select>
+            </div>
+
+            <div class="customers-list-container" id="customersListContainer"></div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="brand">piuuma</div>
+        <div class="sub">به عشق مولا صاحب زمان صلوات</div>
+    </footer>
+
+    <!-- مودال افزودن/ویرایش مشتری -->
+    <div id="customerModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">افزودن مشتری جدید</h2>
+                <button id="closeCustomerModal" class="modal-close">×</button>
+            </div>
+            <form id="customerForm">
+                <div class="form-group">
+                    <label for="newCustomerName">نام مشتری</label>
+                    <input id="newCustomerName" type="text" placeholder="مثلاً فروشگاه گل بهار">
+                </div>
+                <div class="form-group">
+                    <label for="newCustomerPhone">شماره تماس</label>
+                    <input id="newCustomerPhone" type="text" placeholder="مثلاً 09121234567">
+                </div>
+                <div class="form-group">
+                    <label for="newCustomerAddress">آدرس</label>
+                    <textarea id="newCustomerAddress" placeholder="آدرس مشتری را وارد کنید"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>نشان مشتری</label>
+                    <div class="customer-type-dropdown" id="customerTypeDropdown">
+                        <div class="customer-type-selected" id="customerTypeSelected">
+                            <span class="type-icon" id="customerTypeSelectedIcon">👤</span>
+                            <span class="type-name" id="customerTypeSelectedName">مشتری</span>
+                            <span class="dropdown-arrow">▼</span>
+                        </div>
+                        <div class="customer-type-dropdown-list" id="customerTypeList">
+                            <div class="customer-type-search">
+                                <input type="text" id="customerTypeSearch" placeholder="جستجوی صنف...">
+                            </div>
+                            <!-- فقط یک گزینه پین‌شده مشتری -->
+                            <div class="customer-type-option pinned" data-value="male">
+                                <span class="type-icon">👤</span>
+                                <span class="type-name">مشتری</span>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="newCustomerType" value="male">
+                </div>
+
+                <div class="form-group">
+                    <label>وضعیت مشتری</label>
+                    <div class="status-check-group">
+                        <label class="status-check-item"><input type="radio" name="customerStatus" value="active" checked><span class="dot active"></span><span>فعال</span></label>
+                        <label class="status-check-item"><input type="radio" name="customerStatus" value="identified"><span class="dot identified"></span><span>شناسایی‌شده</span></label>
+                        <label class="status-check-item"><input type="radio" name="customerStatus" value="no-cooperation"><span class="dot no-cooperation"></span><span>عدم همکاری</span></label>
+                    </div>
+                </div>
+                <div class="location-box">
+                    <div>
+                        <strong>موقعیت مشتری</strong>
+                        <p id="selectedLocation">
+                            <span style="color:red;">✗</span> هنوز انتخاب نشده
+                        </p>
+                        <button type="button" id="clearLocationButton" class="clear-location-btn">🗑️ پاک کردن موقعیت</button>
+                    </div>
+                    <button type="button" id="selectLocation" class="location-button">📍 انتخاب روی نقشه</button>
+                </div>
+                <button type="submit" class="save-button">ذخیره مشتری</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال انتخاب موقعیت -->
+    <div id="locationModal" class="modal location-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>انتخاب موقعیت</h2>
+                <button id="closeLocationModal" class="modal-close">×</button>
+            </div>
+            <div id="locationMap"></div>
+            <div id="locationConfirm">
+                <p>📍 این موقعیت انتخاب شد</p>
+                <div class="confirm-buttons">
+                    <button id="btnConfirmYes" class="btn-confirm-yes">✓ تایید</button>
+                    <button id="btnConfirmNo" class="btn-confirm-no">✗ انتخاب مجدد</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال فاکتور -->
+    <div id="invoiceModal" class="modal">
+        <div class="modal-box invoice-modal-box">
+            <div class="modal-header">
+                <div>
+                    <h2 id="invoiceModalTitle">ثبت فاکتور جدید</h2>
+                </div>
+                <button id="closeInvoiceModal" class="modal-close">×</button>
+            </div>
+            <form id="invoiceForm">
+                <div class="invoice-customer-name">
+                    <span>مشتری</span>
+                    <strong id="invoiceCustomerName">-</strong>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                    <div class="form-group">
+                        <label for="invoiceNumber">شماره فاکتور</label>
+                        <input id="invoiceNumber" type="text" disabled style="background:#f5f5f5;cursor:not-allowed;padding:11px 14px;border:2px solid rgba(10,22,40,0.06);border-radius:12px;font-family:inherit;font-size:14px;width:100%;">
+                    </div>
+                    <div class="form-group">
+                        <label for="invoiceDate">تاریخ</label>
+                        <input id="invoiceDate" type="text" placeholder="مثلاً ۱۴۰۵/۰۵/۲۰" style="padding:11px 14px;border:2px solid rgba(10,22,40,0.06);border-radius:12px;font-family:inherit;font-size:14px;width:100%;">
+                    </div>
+                </div>
+                <div class="invoice-items-section">
+                    <div class="invoice-section-header">
+                        <strong>اقلام فاکتور</strong>
+                        <button type="button" id="addInvoiceItem" class="add-item-button">+ افزودن کالا</button>
+                    </div>
+                    <div id="invoiceItems"></div>
+                </div>
+                <div class="invoice-summary">
+                    <div><span>جمع کل کالاها</span><strong id="invoiceSubtotal">۰ تومان</strong></div>
+                    <div><span>تخفیف</span><input id="invoiceDiscount" type="text" inputmode="numeric" min="0" value="0" placeholder="0"></div>
+                    <div class="invoice-total"><span>مبلغ نهایی</span><strong id="invoiceTotal">۰ تومان</strong></div>
+                </div>
+                <div class="invoice-status-box">
+                    <label>وضعیت فاکتور</label>
+                    <div class="status-row">
+                        <label><input type="radio" name="invoiceStatus" value="sale" checked> ✅ فروش <small>(ثبت در آمار فروش)</small></label>
+                        <label><input type="radio" name="invoiceStatus" value="return"> 🔄 مرجوعی <small>(ثبت در آمار مرجوعی)</small></label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="invoiceDescription">توضیحات</label>
+                    <textarea id="invoiceDescription" placeholder="توضیحات فاکتور..."></textarea>
+                </div>
+                <button type="submit" id="saveInvoiceButton" class="save-button">ذخیره فاکتور</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال تأیید -->
+    <div id="confirmModal" class="modal confirm-modal">
+        <div class="modal-box">
+            <span class="confirm-icon">⚠️</span>
+            <h3 id="confirmTitle">آیا مطمئن هستید؟</h3>
+            <p id="confirmMessage">این عملیات قابل بازگشت نیست.</p>
+            <div class="confirm-actions">
+                <button class="btn-cancel" id="confirmCancel">انصراف</button>
+                <button class="btn-danger" id="confirmOk">تأیید</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- منوی سه‌خط -->
+    <div id="exportModal" class="modal">
+        <div class="modal-box export-modal-box">
+            <div class="modal-header">
+                <h2>منوی برنامه</h2>
+                <button id="closeExportModal" class="modal-close">×</button>
+            </div>
+            <div class="export-options">
+                <button class="export-option" data-export="dashboard">
+                    <span class="export-icon">🏠</span>
+                    <div>
+                        <strong>مدیریت پیومای من</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="messaging">
+                    <span class="export-icon">💬</span>
+                    <div>
+                        <strong>مدیریت پیام‌رسان</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="contact">
+                    <span class="export-icon">📞</span>
+                    <div>
+                        <strong>ارتباط با پیوما</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="all">
+                    <span class="export-icon">📊</span>
+                    <div>
+                        <strong>خروجی اطلاعات Excel</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="logout">
+                    <span class="export-icon">🚪</span>
+                    <div>
+                        <strong>خروج از حساب</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- کانتینر اعلان‌ها -->
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <!-- ناوبری پایین کپسولی بدون آیکون -->
+    <nav class="bottom-nav">
+        <a href="/finance.html" class="nav-item" id="navFinance">
+            <span class="nav-label">مدیریت مالی</span>
+        </a>
+        <a href="/" class="nav-item active" id="navCustomers">
+            <span class="nav-label">باشگاه مشتریان</span>
+        </a>
+        <a href="/warehouse.html" class="nav-item" id="navWarehouse">
+            <span class="nav-label">انبار</span>
+        </a>
+    </nav>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.body.classList.add('loaded');
+        });
+
+        if (!localStorage.getItem('token')) {
+            window.location.href = '/login.html';
+        }
+
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        if (userData.isAdmin) {
+            window.location.href = '/admin.html';
+        } else {
+            document.getElementById('userNameDisplay').textContent = '👤 ' + (userData.name || 'کاربر');
+        }
+    </script>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

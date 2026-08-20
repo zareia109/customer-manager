@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت پیومای من | پیوما</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease; }
+        body.loaded { opacity: 1; }
+        .dash-page {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .dash-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .dash-title {
+            font-size: 28px;
+            font-weight: 900;
+            color: #0a1628;
+            margin-bottom: 8px;
+            font-family: 'Yekan Bakh', 'Playfair Display', serif;
+        }
+        .dash-subtitle {
+            font-size: 15px;
+            color: #7a8aa8;
+        }
+        .dash-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .stat-box {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            border: 1px solid #e7e9ee;
+            text-align: center;
+        }
+        .stat-box .num {
+            font-size: 28px;
+            font-weight: 900;
+            color: #0a1628;
+        }
+        .stat-box .label {
+            font-size: 12px;
+            color: #7a8aa8;
+            margin-top: 4px;
+        }
+        .stat-box.blue .num { color: #2563eb; }
+        .stat-box.gold .num { color: #d4a847; }
+        .stat-box.green .num { color: #16a34a; }
+        .stat-box.purple .num { color: #7c3aed; }
+
+        .welcome-box {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            border-right: 4px solid #d4a847;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            text-align: center;
+        }
+        .welcome-box h2 {
+            font-size: 20px;
+            color: #0a1628;
+        }
+        .welcome-box p {
+            color: #7a8aa8;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .quick-action {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #e7e9ee;
+            text-decoration: none;
+            color: #0a1628;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+        .quick-action:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            border-color: #d4a847;
+        }
+        .quick-action .icon {
+            font-size: 36px;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .quick-action .title {
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .quick-action .desc {
+            font-size: 12px;
+            color: #7a8aa8;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .quick-actions {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 480px) {
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div>
+            <div class="brand-logo">piuuma</div>
+        </div>
+        <div class="topbar-actions">
+            <span id="userNameDisplay" style="font-weight:700;color:#0a1628;">👤 کاربر</span>
+            <button id="hamburgerMenu" class="hamburger-menu" aria-label="منو">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="dash-page">
+
+        <div class="welcome-box">
+            <h2>👋 خوش آمدید، <span id="welcomeName">کاربر عزیز</span></h2>
+            <p>مدیریت مشتریان، فاکتورها و امور مالی خود را از اینجا شروع کنید.</p>
+        </div>
+
+        <div class="dash-stats" id="dashStats">
+            <div class="stat-box blue">
+                <div class="num" id="statCustomers">0</div>
+                <div class="label">👤 مشتریان</div>
+            </div>
+            <div class="stat-box gold">
+                <div class="num" id="statInvoices">0</div>
+                <div class="label">📄 فاکتورها</div>
+            </div>
+            <div class="stat-box green">
+                <div class="num" id="statSales">۰</div>
+                <div class="label">💰 فروش کل</div>
+            </div>
+            <div class="stat-box purple">
+                <div class="num" id="statProfit">۰</div>
+                <div class="label">📊 سود خالص</div>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <a href="/" class="quick-action">
+                <span class="icon">👥</span>
+                <div class="title">باشگاه مشتریان</div>
+                <div class="desc">مدیریت مشتریان روی نقشه</div>
+            </a>
+            <a href="/finance.html" class="quick-action">
+                <span class="icon">💰</span>
+                <div class="title">مدیریت مالی</div>
+                <div class="desc">ثبت فروش، هزینه و گزارش‌گیری</div>
+            </a>
+            <a href="/warehouse.html" class="quick-action">
+                <span class="icon">📦</span>
+                <div class="title">انبار</div>
+                <div class="desc">مدیریت موجودی کالاها</div>
+            </a>
+        </div>
+
+    </main>
+
+    <!-- منوی سه‌خط -->
+    <div id="exportModal" class="modal">
+        <div class="modal-box export-modal-box">
+            <div class="modal-header">
+                <h2>منوی برنامه</h2>
+                <button id="closeExportModal" class="modal-close">×</button>
+            </div>
+            <div class="export-options">
+                <button class="export-option" data-export="dashboard">
+                    <span class="export-icon">🏠</span>
+                    <div>
+                        <strong>مدیریت پیومای من</strong>
+                        <span>داشبورد اصلی</span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="messaging">
+                    <span class="export-icon">💬</span>
+                    <div>
+                        <strong>مدیریت پیام‌رسان</strong>
+                        <span>در حال بروزرسانی</span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="contact">
+                    <span class="export-icon">📞</span>
+                    <div>
+                        <strong>ارتباط با پیوما</strong>
+                        <span>پشتیبانی و تماس | در حال بروزرسانی</span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="all">
+                    <span class="export-icon">📊</span>
+                    <div>
+                        <strong>خروجی اطلاعات Excel</strong>
+                        <span>دانلود مشتریان، فاکتورها و مالی</span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="logout">
+                    <span class="export-icon">🚪</span>
+                    <div>
+                        <strong>خروج از حساب</strong>
+                        <span>بازگشت به صفحه ورود</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- کانتینر اعلان‌ها -->
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <!-- ناوبری پایین کپسولی بدون آیکون -->
+    <nav class="bottom-nav">
+        <a href="/finance.html" class="nav-item" id="navFinance">
+            <span class="nav-label">مدیریت مالی</span>
+        </a>
+        <a href="/" class="nav-item" id="navCustomers">
+            <span class="nav-label">باشگاه مشتریان</span>
+        </a>
+        <a href="/warehouse.html" class="nav-item" id="navWarehouse">
+            <span class="nav-label">انبار</span>
+        </a>
+    </nav>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.body.classList.add('loaded');
+        });
+
+        const token = localStorage.getItem('token');
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+
+        if (!token) {
+            window.location.href = '/login.html';
+        }
+
+        if (userData.isAdmin) {
+            window.location.href = '/admin.html';
+        } else {
+            document.getElementById('userNameDisplay').textContent = '👤 ' + (userData.name || 'کاربر');
+            document.getElementById('welcomeName').textContent = userData.name || 'کاربر عزیز';
+
+            function getHeaders() {
+                return {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                };
+            }
+
+            function formatMoney(value) {
+                return Number(value || 0).toLocaleString('fa-IR');
+            }
+
+            async function loadDashboardData() {
+                try {
+                    const [customersRes, financeRes] = await Promise.all([
+                        fetch('/api/customers', { headers: getHeaders() }),
+                        fetch('/api/finance', { headers: getHeaders() })
+                    ]);
+
+                    const customersResult = await customersRes.json();
+                    const financeResult = await financeRes.json();
+
+                    const customers = customersResult.data || [];
+                    const finance = financeResult.data || { sales: [], expenses: [], returns: [], wages: [] };
+
+                    const totalCustomers = customers.length;
+                    let totalInvoices = 0;
+                    let totalSales = 0;
+                    let totalExpenses = 0;
+
+                    customers.forEach(c => {
+                        if (Array.isArray(c.invoices)) {
+                            totalInvoices += c.invoices.length;
+                            c.invoices.forEach(inv => {
+                                totalSales += Number(inv.total) || 0;
+                            });
+                        }
+                    });
+
+                    if (finance.expenses) {
+                        finance.expenses.forEach(exp => {
+                            totalExpenses += Number(exp.amount) || 0;
+                        });
+                    }
+
+                    document.getElementById('statCustomers').textContent = totalCustomers;
+                    document.getElementById('statInvoices').textContent = totalInvoices;
+                    document.getElementById('statSales').textContent = formatMoney(totalSales);
+                    document.getElementById('statProfit').textContent = formatMoney(totalSales - totalExpenses);
+
+                } catch (error) {
+                    console.error('خطا در دریافت اطلاعات:', error);
+                }
+            }
+
+            loadDashboardData();
+        }
+
+        // منوی سه‌خط
+        const hamburgerMenu = document.getElementById('hamburgerMenu');
+        const exportModal = document.getElementById('exportModal');
+        const closeExportModal = document.getElementById('closeExportModal');
+
+        hamburgerMenu.addEventListener('click', function() {
+            this.classList.toggle('open');
+            exportModal.classList.add('show');
+        });
+
+        closeExportModal.addEventListener('click', function() {
+            exportModal.classList.remove('show');
+            hamburgerMenu.classList.remove('open');
+        });
+
+        exportModal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                exportModal.classList.remove('show');
+                hamburgerMenu.classList.remove('open');
+            }
+        });
+
+        document.querySelectorAll('.export-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const type = this.dataset.export;
+                exportModal.classList.remove('show');
+                hamburgerMenu.classList.remove('open');
+
+                if (type === 'logout') {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    window.location.href = '/login.html';
+                } else if (type === 'all') {
+                    exportAllDataExcel();
+                } else if (type === 'dashboard') {
+                    // در همین صفحه هستیم
+                } else if (type === 'messaging') {
+                    window.location.href = '/messaging.html';
+                } else if (type === 'contact') {
+                    window.location.href = '/contact.html';
+                }
+            });
+        });
+
+        async function exportAllDataExcel() {
+            try {
+                const [customersRes, financeRes, warehouseRes] = await Promise.all([
+                    fetch('/api/customers', { headers: getHeaders() }),
+                    fetch('/api/finance', { headers: getHeaders() }),
+                    fetch('/api/warehouse', { headers: getHeaders() })
+                ]);
+                const customersResult = await customersRes.json();
+                const financeResult = await financeRes.json();
+                const warehouseResult = await warehouseRes.json();
+                const customersData = customersResult.data || [];
+                const finance = financeResult.data || { sales: [], expenses: [], returns: [], wages: [], invoices: [] };
+                const warehouse = warehouseResult.data || { items: [], movements: [] };
+
+                let html = `<html dir="rtl"><head><meta charset="UTF-8"><title>گزارش کامل</title></head><body>`;
+                html += `<h2>👥 مشتریان</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>نام</th><th>شماره</th><th>آدرس</th><th>نوع</th><th>وضعیت</th><th>تعداد فاکتور</th><th>مجموع فروش</th></tr>`;
+                customersData.forEach(c => {
+                    const total = (c.invoices || []).reduce((s, inv) => s + (Number(inv.total) || 0), 0);
+                    const status = c.active ? 'فعال' : c.identified ? 'شناسایی‌شده' : c.noCooperation ? 'عدم همکاری' : 'غیرفعال';
+                    html += `<tr><td>${escapeHtml(c.name || '')}</td><td>${escapeHtml(c.phone || '')}</td><td>${escapeHtml(c.address || '')}</td><td>${escapeHtml(c.type || '')}</td><td>${status}</td><td>${(c.invoices || []).length}</td><td>${formatMoney(total)}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>📄 فاکتورها</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>مشتری</th><th>شماره فاکتور</th><th>تاریخ</th><th>مبلغ</th><th>توضیحات</th></tr>`;
+                customersData.forEach(c => (c.invoices || []).forEach(inv => {
+                    html += `<tr><td>${escapeHtml(c.name || '')}</td><td>${escapeHtml(inv.invoiceNumber || '')}</td><td>${escapeHtml(inv.date || '')}</td><td>${formatMoney(inv.total || 0)}</td><td>${escapeHtml(inv.description || '')}</td></tr>`;
+                }));
+                finance.invoices.forEach(inv => {
+                    html += `<tr><td>${escapeHtml(inv.customerName || (inv.isOrphan ? 'مشتری حذف شده' : 'نامشخص'))}</td><td>${escapeHtml(inv.invoiceNumber || '')}</td><td>${escapeHtml(inv.date || '')}</td><td>${formatMoney(inv.total || 0)}</td><td>${escapeHtml(inv.description || '')}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>💰 مالی</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>تاریخ</th><th>نوع</th><th>شرح</th><th>مبلغ</th></tr>`;
+                const allFinance = [];
+                finance.sales.forEach(f => allFinance.push({ ...f, typeName: 'فروش' }));
+                finance.expenses.forEach(f => allFinance.push({ ...f, typeName: 'هزینه' }));
+                finance.returns.forEach(f => allFinance.push({ ...f, typeName: 'مرجوعی' }));
+                finance.wages.forEach(f => allFinance.push({ ...f, typeName: 'دستمزد' }));
+                allFinance.forEach(f => html += `<tr><td>${escapeHtml(f.date || '')}</td><td>${f.typeName}</td><td>${escapeHtml(f.description || '')}</td><td>${formatMoney(f.amount || 0)}</td></tr>`);
+                html += `</table><hr>`;
+
+                html += `<h2>📦 انبار - کالاها</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>نام</th><th>کد</th><th>موجودی</th><th>قیمت</th><th>حداقل موجودی</th><th>توضیحات</th></tr>`;
+                (warehouse.items || []).forEach(item => {
+                    html += `<tr><td>${escapeHtml(item.name || '')}</td><td>${escapeHtml(item.sku || '-')}</td><td>${item.quantity || 0}</td><td>${formatMoney(item.price || 0)}</td><td>${item.minStock || 0}</td><td>${escapeHtml(item.description || '')}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>📦 انبار - حرکات</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>تاریخ</th><th>کالا</th><th>نوع</th><th>تعداد</th><th>فاکتور</th><th>مشتری</th><th>توضیحات</th></tr>`;
+                (warehouse.movements || []).forEach(m => {
+                    const item = (warehouse.items || []).find(i => String(i.id) === String(m.itemId));
+                    const itemName = item ? item.name : 'کالای حذف‌شده';
+                    html += `<tr><td>${escapeHtml(m.date || '')}</td><td>${escapeHtml(itemName)}</td><td>${escapeHtml(m.type || '')}</td><td>${m.quantity || 0}</td><td>${escapeHtml(m.invoiceNumber || '-')}</td><td>${escapeHtml(m.customerName || '')}</td><td>${escapeHtml(m.description || '')}</td></tr>`;
+                });
+                html += `</table></body></html>`;
+
+                const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'گزارش-کامل.xls';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+                showNotification('گزارش Excel با موفقیت دانلود شد.', 'success', '✅ موفق');
+            } catch (error) {
+                console.error(error);
+                showNotification('خطا در ایجاد خروجی Excel', 'error', '❌ خطا');
+            }
+        }
+    </script>
+</body>
+</html>

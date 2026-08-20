@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ورود | پیوما</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #0a1628;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            direction: rtl;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bg-gradient {
+            position: absolute;
+            top: -20%;
+            right: -10%;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, rgba(212,168,71,0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float1 8s ease-in-out infinite;
+            z-index: 0;
+        }
+        .bg-gradient2 {
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 70vw;
+            height: 70vw;
+            background: radial-gradient(circle, rgba(10,22,40,0.4) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float2 10s ease-in-out infinite;
+            z-index: 0;
+        }
+        .particle {
+            position: absolute;
+            background: rgba(255,255,255,0.06);
+            border-radius: 50%;
+            animation: floatParticle linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes float1 {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            50% { transform: translate(-30px, 40px) scale(1.1); }
+        }
+        @keyframes float2 {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            50% { transform: translate(40px, -30px) scale(1.05); }
+        }
+        @keyframes floatParticle {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-120vh) rotate(720deg); opacity: 0; }
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 45px 35px;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.15);
+            position: relative;
+            z-index: 1;
+            animation: cardIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes cardIn {
+            0% { opacity: 0; transform: translateY(50px) scale(0.9); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .login-box .logo {
+            text-align: center;
+            margin-bottom: 5px;
+            font-family: 'Cinzel Decorative', 'Playfair Display', serif;
+            font-size: 46px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            background: linear-gradient(135deg, #ffffff 20%, #d4a847 50%, #ffffff 80%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: logoFloat 3s ease-in-out infinite;
+            cursor: pointer;
+            user-select: none;
+            filter: drop-shadow(0 0 20px rgba(212,168,71,0.5));
+        }
+
+        @keyframes logoFloat {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+            100% { transform: translateY(0); }
+        }
+
+        .login-box .sub {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            font-size: 14px;
+            margin-bottom: 30px;
+            letter-spacing: 3px;
+            font-weight: 300;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(255,255,255,0.08);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s ease;
+            direction: ltr;
+            text-align: left;
+            color: white;
+        }
+        .form-group input::placeholder {
+            color: rgba(255,255,255,0.4);
+        }
+        .form-group input:focus {
+            border-color: #d4a847;
+            background: rgba(255,255,255,0.15);
+            box-shadow: 0 0 0 4px rgba(212,168,71,0.2);
+            /* transform حذف شد تا صفحه در موبایل نپرد */
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #d4a847, #b8860b);
+            color: #0a1628;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-login:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(212,168,71,0.4);
+        }
+        .btn-login:active {
+            transform: translateY(0);
+        }
+        .btn-login .spinner {
+            display: none;
+            width: 22px;
+            height: 22px;
+            border: 3px solid rgba(10,22,40,0.3);
+            border-top-color: #0a1628;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-msg {
+            background: rgba(220,38,38,0.2);
+            border: 1px solid rgba(220,38,38,0.5);
+            color: #ffffff;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+            text-align: center;
+            animation: shake 0.4s ease;
+        }
+        .error-msg.show {
+            display: block;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        @media (max-width: 480px) {
+            .login-box {
+                padding: 30px 20px;
+            }
+            .login-box .logo {
+                font-size: 36px;
+            }
+            .form-group input {
+                font-size: 16px !important; /* جلوگیری از زوم iOS */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- پس‌زمینه -->
+    <div class="bg-gradient"></div>
+    <div class="bg-gradient2"></div>
+    <!-- ذرات شناور -->
+    <div class="particle" style="width:12px;height:12px;bottom:20%;right:15%;animation-duration:12s;"></div>
+    <div class="particle" style="width:8px;height:8px;bottom:40%;right:30%;animation-duration:15s;"></div>
+    <div class="particle" style="width:15px;height:15px;top:30%;left:10%;animation-duration:18s;"></div>
+    <div class="particle" style="width:10px;height:10px;top:10%;right:40%;animation-duration:14s;"></div>
+
+    <div class="login-box">
+        <div class="logo">piuuma</div>
+        <div class="sub">باشگاه مشتریان</div>
+
+        <div id="loginError" class="error-msg"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label>شماره موبایل</label>
+                <input type="text" id="loginPhone" placeholder="09123456789" required>
+            </div>
+            <div class="form-group">
+                <label>رمز عبور</label>
+                <input type="password" id="loginPassword" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn-login" id="loginButton">
+                <span class="btn-text">ورود</span>
+                <span class="spinner"></span>
+            </button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const phone = document.getElementById('loginPhone').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const errorEl = document.getElementById('loginError');
+            const btn = document.getElementById('loginButton');
+            const btnText = btn.querySelector('.btn-text');
+            const spinner = btn.querySelector('.spinner');
+
+            errorEl.classList.remove('show');
+            errorEl.textContent = '';
+
+            if (!phone || !password) {
+                errorEl.textContent = 'لطفاً همه فیلدها را پر کنید.';
+                errorEl.classList.add('show');
+                return;
+            }
+
+            // نمایش اسپینر
+            btnText.style.display = 'none';
+            spinner.style.display = 'block';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, password })
+                });
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    errorEl.textContent = result.message;
+                    errorEl.classList.add('show');
+                    btnText.style.display = '';
+                    spinner.style.display = 'none';
+                    btn.disabled = false;
+                    return;
+                }
+
+                localStorage.setItem('token', result.token);
+                localStorage.setItem('user', JSON.stringify(result.user));
+                localStorage.setItem('phone', phone);
+                localStorage.setItem('userPhone', phone);
+
+                if (result.user.isAdmin) {
+                    window.location.href = '/admin.html';
+                } else {
+                    window.location.href = '/';
+                }
+
+            } catch (error) {
+                errorEl.textContent = 'خطا در ارتباط با سرور. لطفاً دوباره تلاش کنید.';
+                errorEl.classList.add('show');
+                btnText.style.display = '';
+                spinner.style.display = 'none';
+                btn.disabled = false;
+            }
+        });
+    </script>
+
+</body>
+</html>

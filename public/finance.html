@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت مالی | پیوما</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease; }
+        body.loaded { opacity: 1; }
+        .finance-page { max-width: 1400px; margin: 25px auto; padding: 0 25px; }
+        .finance-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); border: 1px solid #e7e9ee; text-align: center; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.10); }
+        .stat-card .label { font-size: 12px; color: #737b8c; font-weight: bold; display: block; margin-bottom: 8px; }
+        .stat-card .value { font-size: 16px; font-weight: 600; color: #171a21; font-family: 'Montserrat', sans-serif; }
+        .stat-card .value.positive { color: #16a34a; }
+        .stat-card .value.negative { color: #dc2626; }
+        .stat-card.sales { border-top: 4px solid #2563eb; }
+        .stat-card.expenses { border-top: 4px solid #dc2626; }
+        .stat-card.returns { border-top: 4px solid #f59e0b; }
+        .stat-card.wages { border-top: 4px solid #8b5cf6; }
+        .stat-card.profit { border-top: 4px solid #16a34a; }
+
+        .finance-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 30px; }
+        .finance-actions button { padding: 14px; border: 0; border-radius: 12px; font-weight: bold; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; font-family: inherit; }
+        .finance-actions button:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.10); }
+        .btn-sales { background: #dbeafe; color: #1e40af; }
+        .btn-expenses { background: #fee2e2; color: #b91c1c; }
+        .btn-returns { background: #fef3c7; color: #92400e; }
+        .btn-wages { background: #ede9fe; color: #5b21b6; }
+        .btn-invoices { background: #fce7f3; color: #9d174d; }
+
+        .finance-table-wrapper { background: white; border-radius: 16px; border: 1px solid #e7e9ee; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.04); }
+        .finance-table-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid #e7e9ee; flex-wrap: wrap; gap: 10px; }
+        .finance-table-header h3 { margin: 0; font-size: 18px; }
+
+        .filter-group { display: flex; align-items: center; gap: 8px; }
+        .filter-label { font-size: 12px; color: #737b8c; font-weight: bold; }
+        .filter-select { padding: 8px 16px; border: 1px solid #e7e9ee; border-radius: 10px; background: white; font-family: inherit; font-size: 13px; cursor: pointer; outline: none; transition: all 0.3s ease; min-width: 150px; }
+        .filter-select:hover { border-color: #0a1628; }
+        .filter-select:focus { border-color: #0a1628; box-shadow: 0 0 0 3px rgba(10,22,40,0.06); }
+
+        .finance-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .finance-table th { text-align: right; padding: 12px 16px; background: #f8f9fb; color: #737b8c; font-weight: bold; border-bottom: 1px solid #e7e9ee; }
+        .finance-table td { padding: 12px 16px; border-bottom: 1px solid #f0f1f3; }
+        .finance-table tr:hover td { background: #fafbfc; }
+        .type-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+        .type-badge.sales { background: #dbeafe; color: #1e40af; }
+        .type-badge.expenses { background: #fee2e2; color: #b91c1c; }
+        .type-badge.returns { background: #fef3c7; color: #92400e; }
+        .type-badge.wages { background: #ede9fe; color: #5b21b6; }
+        .type-badge.invoice { background: #fce7f3; color: #9d174d; }
+        .type-badge.orphan { background: #fef3c7; color: #92400e; border: 1px dashed #f59e0b; }
+        .delete-btn { background: none; border: 0; color: #dc2626; cursor: pointer; font-size: 18px; padding: 4px 8px; border-radius: 6px; transition: all 0.2s ease; }
+        .delete-btn:hover { background: #fee2e2; }
+        .view-btn { background: none; border: 0; color: #2563eb; cursor: pointer; font-size: 18px; padding: 4px 8px; border-radius: 6px; transition: all 0.2s ease; }
+        .view-btn:hover { background: #dbeafe; }
+        .from-invoice-label { color: #999; font-size: 11px; background: #f0f0f0; padding: 4px 10px; border-radius: 12px; display: inline-block; }
+        .orphan-badge { background: #fef3c7; color: #92400e; padding: 2px 10px; border-radius: 12px; font-size: 10px; border: 1px dashed #f59e0b; }
+
+        .money { font-family: 'Montserrat', sans-serif; font-weight: 600; color: #0a1628; }
+
+        .invoice-detail-modal .modal-box { max-width: 700px; }
+        .invoice-detail-modal .detail-row { padding: 8px 0; border-bottom: 1px solid #f0f1f3; display: flex; justify-content: space-between; }
+        .invoice-detail-modal .detail-row .label { color: #737b8c; font-size: 13px; }
+        .invoice-detail-modal .detail-row .value { font-weight: bold; color: #171a21; }
+        .invoice-detail-modal .items-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        .invoice-detail-modal .items-table th { text-align: right; padding: 8px 12px; background: #f8f9fb; border-bottom: 1px solid #e7e9ee; }
+        .invoice-detail-modal .items-table td { padding: 8px 12px; border-bottom: 1px solid #f0f1f3; }
+        .invoice-detail-modal .images-gallery { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .invoice-detail-modal .images-gallery img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid #e7e9ee; }
+
+        .finance-modal .modal-box { max-width: 500px; }
+        .finance-modal .form-group { margin-bottom: 16px; }
+        .finance-modal .form-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; }
+        .finance-modal .form-group input, .finance-modal .form-group textarea { width: 100%; padding: 11px 14px; border: 1px solid #dfe2e8; border-radius: 10px; font-family: inherit; font-size: 14px; outline: none; transition: border-color 0.3s ease; }
+        .finance-modal .form-group input:focus, .finance-modal .form-group textarea:focus { border-color: #0a1628; }
+        .finance-modal .form-group textarea { min-height: 70px; resize: vertical; }
+
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 15px; flex-wrap: wrap; }
+        .pagination button { background: white; border: 1px solid #e7e9ee; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.3s ease; }
+        .pagination button:hover { background: #0a1628; color: white; }
+        .pagination button.active { background: #0a1628; color: white; }
+        .pagination .page-info { font-size: 13px; color: #7a8aa8; }
+
+        @media (max-width: 700px) {
+            .finance-page { padding: 0 12px; }
+            .finance-stats { grid-template-columns: repeat(2, 1fr); }
+            .stat-card .value { font-size: 14px; }
+            .finance-table-wrapper { overflow-x: auto; }
+            .finance-table { min-width: 600px; }
+            .finance-actions { grid-template-columns: repeat(2, 1fr); }
+            .filter-group { width: 100%; justify-content: flex-start; }
+        }
+        @media (max-width: 420px) { .finance-stats { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div>
+            <div class="brand-logo">piuuma</div>
+            <div style="font-size:18px;font-weight:bold;color:#0a1628;margin-top:5px;">💰 مدیریت مالی</div>
+        </div>
+        <div class="topbar-actions">
+            <button id="hamburgerMenu" class="hamburger-menu" aria-label="منو">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="finance-page">
+
+        <div class="finance-stats" id="financeStats">
+            <div class="stat-card sales"><span class="label">جمع فروش</span><span class="value" id="statSales">0</span></div>
+            <div class="stat-card expenses"><span class="label">جمع هزینه</span><span class="value" id="statExpenses">0</span></div>
+            <div class="stat-card returns"><span class="label">جمع مرجوعی</span><span class="value" id="statReturns">0</span></div>
+            <div class="stat-card wages"><span class="label">جمع دستمزد</span><span class="value" id="statWages">0</span></div>
+            <div class="stat-card profit"><span class="label">سود خالص</span><span class="value" id="statProfit">0</span></div>
+        </div>
+
+        <div class="finance-actions">
+            <button class="btn-sales" onclick="openFinanceModal('sales')">ثبت فروش</button>
+            <button class="btn-expenses" onclick="openFinanceModal('expenses')">ثبت هزینه</button>
+            <button class="btn-returns" onclick="openFinanceModal('returns')">ثبت مرجوعی</button>
+            <button class="btn-wages" onclick="openFinanceModal('wages')">ثبت دستمزد</button>
+            <button class="btn-invoices" onclick="showInvoicesList()">نمایش فاکتورها</button>
+        </div>
+
+        <div class="finance-table-wrapper">
+            <div class="finance-table-header">
+                <h3 id="tableTitle">آخرین تراکنش‌ها</h3>
+                <div class="filter-group">
+                    <label for="typeFilterSelect" class="filter-label">فیلتر نوع:</label>
+                    <select id="typeFilterSelect" class="filter-select">
+                        <option value="all">همه</option>
+                        <option value="sales">فروش</option>
+                        <option value="expenses">هزینه</option>
+                        <option value="returns">مرجوعی</option>
+                        <option value="wages">دستمزد</option>
+                        <option value="invoices">فاکتورها</option>
+                    </select>
+                </div>
+            </div>
+            <table class="finance-table">
+                <thead><tr><th>تاریخ</th><th>نوع</th><th>شرح</th><th>مبلغ</th><th>عملیات</th></tr></thead>
+                <tbody id="financeTableBody"><tr><td colspan="5" style="text-align:center;color:#999;padding:30px;">در حال بارگذاری...</td></tr></tbody>
+            </table>
+            <div id="paginationContainer" class="pagination"></div>
+        </div>
+
+    </main>
+
+    <!-- مودال ثبت تراکنش -->
+    <div id="financeModal" class="modal finance-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div><h2 id="financeModalTitle">ثبت تراکنش جدید</h2></div>
+                <button class="modal-close" onclick="closeFinanceModal()">×</button>
+            </div>
+            <form id="financeForm">
+                <input type="hidden" id="financeType">
+                <div class="form-group">
+                    <label for="financeAmount">مبلغ (تومان)</label>
+                    <input type="text" id="financeAmount" inputmode="numeric" placeholder="مبلغ را وارد کنید" required>
+                </div>
+                <div class="form-group">
+                    <label for="financeDescription">شرح</label>
+                    <textarea id="financeDescription" placeholder="توضیحات تراکنش..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="financeDate">تاریخ</label>
+                    <input type="text" id="financeDate" placeholder="مثلاً 1405/05/20">
+                </div>
+                <button type="submit" class="save-button">ذخیره تراکنش</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال جزئیات فاکتور -->
+    <div id="invoiceDetailModal" class="modal invoice-detail-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div><h2 id="invoiceDetailTitle">جزئیات فاکتور</h2></div>
+                <button class="modal-close" onclick="closeInvoiceDetailModal()">×</button>
+            </div>
+            <div id="invoiceDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- مودال تأیید حذف فاکتور -->
+    <div id="confirmModal" class="modal confirm-modal">
+        <div class="modal-box">
+            <span class="confirm-icon">⚠️</span>
+            <h3 id="confirmTitle">آیا مطمئن هستید؟</h3>
+            <p id="confirmMessage">این عملیات قابل بازگشت نیست.</p>
+            <div class="confirm-actions">
+                <button class="btn-cancel" id="confirmCancel">انصراف</button>
+                <button class="btn-danger" id="confirmOk">تأیید</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- منوی سه‌خط -->
+    <div id="exportModal" class="modal">
+        <div class="modal-box export-modal-box">
+            <div class="modal-header">
+                <h2>منوی برنامه</h2>
+                <button id="closeExportModal" class="modal-close">×</button>
+            </div>
+            <div class="export-options">
+                <button class="export-option" data-export="dashboard">
+                    <span class="export-icon">🏠</span>
+                    <div>
+                        <strong>مدیریت پیومای من</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="messaging">
+                    <span class="export-icon">💬</span>
+                    <div>
+                        <strong>مدیریت پیام‌رسان</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="contact">
+                    <span class="export-icon">📞</span>
+                    <div>
+                        <strong>ارتباط با پیوما</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="all">
+                    <span class="export-icon">📊</span>
+                    <div>
+                        <strong>خروجی اطلاعات Excel</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+                <button class="export-option" data-export="logout">
+                    <span class="export-icon">🚪</span>
+                    <div>
+                        <strong>خروج از حساب</strong>
+                        <span style="display:none;"></span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- کانتینر اعلان‌ها -->
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <!-- ناوبری پایین کپسولی بدون آیکون -->
+    <nav class="bottom-nav">
+        <a href="/finance.html" class="nav-item active" id="navFinance">
+            <span class="nav-label">مدیریت مالی</span>
+        </a>
+        <a href="/" class="nav-item" id="navCustomers">
+            <span class="nav-label">باشگاه مشتریان</span>
+        </a>
+        <a href="/warehouse.html" class="nav-item" id="navWarehouse">
+            <span class="nav-label">انبار</span>
+        </a>
+    </nav>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.body.classList.add('loaded');
+            loadFinanceData();
+        });
+
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; }
+
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        if (userData.isAdmin) { window.location.href = '/admin.html'; }
+
+        function getHeaders() {
+            return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+        }
+
+        function showNotification(message, type = 'info', title = '') {
+            const container = document.getElementById('notificationContainer');
+            if (!container) { alert(message); return; }
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            const titles = { success: 'موفق', error: 'خطا', warning: 'هشدار', info: 'اطلاع' };
+            const notif = document.createElement('div');
+            notif.className = 'notification ' + type;
+            notif.innerHTML = `
+                <span class="notif-icon">${icons[type] || 'ℹ️'}</span>
+                <div class="notif-content">
+                    <div class="notif-title">${title || titles[type] || 'اطلاع'}</div>
+                    <div class="notif-message">${message}</div>
+                </div>
+                <button class="notif-close">×</button>
+                <div class="notif-progress"><div class="bar"></div></div>
+            `;
+            container.appendChild(notif);
+            const closeBtn = notif.querySelector('.notif-close');
+            closeBtn.addEventListener('click', function() {
+                const n = this.closest('.notification');
+                if (n) { n.classList.add('hiding'); setTimeout(() => { if (n.parentNode) n.remove(); }, 400); }
+            });
+            setTimeout(() => {
+                if (notif.parentNode) {
+                    notif.classList.add('hiding');
+                    setTimeout(() => { if (notif.parentNode) notif.remove(); }, 400);
+                }
+            }, 4000);
+        }
+
+        function formatMoney(value) {
+            const number = Number(value) || 0;
+            return number.toLocaleString('en-US');
+        }
+
+        function normalizeDigits(value) {
+            return String(value ?? '').replace(/[۰-۹]/g, function(char) {
+                return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(char));
+            }).replace(/[٠-٩]/g, function(char) {
+                return String('٠١٢٣٤٥٦٧٨٩'.indexOf(char));
+            });
+        }
+
+        function parseMoney(value) {
+            const normalized = normalizeDigits(value).replace(/,/g, '').replace(/\s/g, '').replace(/تومان/g, '').replace(/ریال/g, '');
+            return Number(normalized) || 0;
+        }
+
+        function getTodayPersianDate() {
+            return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        }
+
+        function escapeHtml(text) { return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+        // تابع دریافت timestamp برای مرتب‌سازی
+        function getItemTimestamp(item) {
+            if (item.createdAt) {
+                const t = new Date(item.createdAt).getTime();
+                if (!isNaN(t)) return t;
+            }
+            if (item.date) {
+                const digits = item.date.replace(/[^0-9]/g, '');
+                if (digits.length === 8) {
+                    const y = digits.slice(0,4);
+                    const m = digits.slice(4,6);
+                    const d = digits.slice(6,8);
+                    return new Date(y, m-1, d).getTime();
+                }
+            }
+            return 0;
+        }
+
+        let financeData = { sales: [], expenses: [], returns: [], wages: [], invoices: [] };
+        let currentTypeFilter = 'all';
+        let currentPage = 1;
+        const pageSize = 10;
+
+        const financeModal = document.getElementById('financeModal');
+        const financeForm = document.getElementById('financeForm');
+        const financeType = document.getElementById('financeType');
+        const financeModalTitle = document.getElementById('financeModalTitle');
+        const financeAmount = document.getElementById('financeAmount');
+        const financeDescription = document.getElementById('financeDescription');
+        const financeDate = document.getElementById('financeDate');
+        const financeTableBody = document.getElementById('financeTableBody');
+        const tableTitle = document.getElementById('tableTitle');
+        const typeFilterSelect = document.getElementById('typeFilterSelect');
+        const hamburgerMenu = document.getElementById('hamburgerMenu');
+        const exportModal = document.getElementById('exportModal');
+        const closeExportModal = document.getElementById('closeExportModal');
+        const paginationContainer = document.getElementById('paginationContainer');
+
+        financeAmount.addEventListener('input', function() {
+            const digits = normalizeDigits(this.value).replace(/[^\d]/g, '');
+            if (digits) this.value = formatMoney(Number(digits));
+            else this.value = '';
+        });
+
+        async function loadFinanceData() {
+            try {
+                const response = await fetch('/api/finance', { headers: getHeaders() });
+                const result = await response.json();
+                if (result.success) {
+                    financeData = result.data;
+                    if (!financeData.sales) financeData.sales = [];
+                    if (!financeData.expenses) financeData.expenses = [];
+                    if (!financeData.returns) financeData.returns = [];
+                    if (!financeData.wages) financeData.wages = [];
+                    if (!financeData.invoices) financeData.invoices = [];
+
+                    const allItems = [];
+                    financeData.sales.forEach(item => allItems.push({ ...item, type: 'sales', isInvoice: false, amount: item.amount || 0, date: item.date || '', description: item.description || '', createdAt: item.createdAt || '' }));
+                    financeData.expenses.forEach(item => allItems.push({ ...item, type: 'expenses', isInvoice: false, amount: item.amount || 0, date: item.date || '', description: item.description || '', createdAt: item.createdAt || '' }));
+                    financeData.returns.forEach(item => allItems.push({ ...item, type: 'returns', isInvoice: false, amount: item.amount || 0, date: item.date || '', description: item.description || '', createdAt: item.createdAt || '' }));
+                    financeData.wages.forEach(item => allItems.push({ ...item, type: 'wages', isInvoice: false, amount: item.amount || 0, date: item.date || '', description: item.description || '', createdAt: item.createdAt || '' }));
+                    financeData.invoices.forEach(inv => allItems.push({ ...inv, type: inv.type || 'sale', isInvoice: true, amount: inv.total || 0, description: inv.customerName || 'بدون مشتری', date: inv.date || '', isOrphan: inv.isOrphan || false, createdAt: inv.createdAt || '' }));
+
+                    financeData.allItems = allItems;
+                    currentPage = 1;
+                    updateUI();
+                } else {
+                    financeTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#dc2626;padding:30px;">خطا در دریافت داده‌ها. سرور را بررسی کنید.</td></tr>`;
+                }
+            } catch (error) {
+                console.error('خطا در دریافت داده‌های مالی:', error);
+                financeTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#dc2626;padding:30px;">خطا در دریافت داده‌ها. سرور را بررسی کنید.</td></tr>`;
+            }
+        }
+
+        function calculateStats() {
+            const manualSales = financeData.sales.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const invoiceSales = financeData.invoices.filter(inv => inv.type === 'sale').reduce((s, i) => s + (Number(i.total) || 0), 0);
+            const sumSales = manualSales + invoiceSales;
+            const manualReturns = financeData.returns.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const invoiceReturns = financeData.invoices.filter(inv => inv.type === 'return').reduce((s, i) => s + (Number(i.total) || 0), 0);
+            const sumReturns = manualReturns + invoiceReturns;
+            const sumExpenses = financeData.expenses.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            const sumWages = financeData.wages.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            return { sumSales, sumExpenses, sumReturns, sumWages, profit: sumSales - sumExpenses - sumReturns - sumWages };
+        }
+
+        function updateUI() {
+            const stats = calculateStats();
+            document.getElementById('statSales').textContent = formatMoney(stats.sumSales);
+            document.getElementById('statExpenses').textContent = formatMoney(stats.sumExpenses);
+            document.getElementById('statReturns').textContent = formatMoney(stats.sumReturns);
+            document.getElementById('statWages').textContent = formatMoney(stats.sumWages);
+            const profitEl = document.getElementById('statProfit');
+            profitEl.textContent = formatMoney(stats.profit);
+            profitEl.className = 'value ' + (stats.profit >= 0 ? 'positive' : 'negative');
+            renderTable();
+        }
+
+        function renderTable() {
+            let items = financeData.allItems || [];
+            if (currentTypeFilter !== 'all') {
+                items = items.filter(item => {
+                    if (currentTypeFilter === 'sales') return (item.isInvoice && item.type === 'sale') || (!item.isInvoice && item.type === 'sales');
+                    if (currentTypeFilter === 'returns') return (item.isInvoice && item.type === 'return') || (!item.isInvoice && item.type === 'returns');
+                    if (currentTypeFilter === 'expenses') return !item.isInvoice && item.type === 'expenses';
+                    if (currentTypeFilter === 'wages') return !item.isInvoice && item.type === 'wages';
+                    if (currentTypeFilter === 'invoices') return item.isInvoice === true;
+                    return false;
+                });
+            }
+
+            items.sort((a, b) => {
+                const ta = getItemTimestamp(a);
+                const tb = getItemTimestamp(b);
+                return tb - ta;
+            });
+
+            const totalItems = items.length;
+            const totalPages = Math.ceil(totalItems / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages || 1;
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const pageItems = items.slice(start, end);
+
+            if (pageItems.length === 0) {
+                financeTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#999;padding:30px;">هیچ تراکنشی یافت نشد.</td></tr>`;
+                paginationContainer.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            pageItems.forEach(item => {
+                const date = item.date || '-';
+                const isInvoice = item.isInvoice === true;
+                const isOrphan = item.isOrphan || false;
+                let actionButtons = '';
+                if (isInvoice) {
+                    actionButtons = `<button class="view-btn" onclick="viewInvoiceDetail('${item.id}')" title="مشاهده">👁️</button>`;
+                    if (isOrphan) {
+                        actionButtons += `<button class="delete-btn" onclick="deleteInvoiceFromFinance('${item.id}')" title="حذف فاکتور">🗑️</button>`;
+                    }
+                    actionButtons += `<span class="from-invoice-label">📄 فاکتور</span>`;
+                } else {
+                    actionButtons = `<button class="delete-btn" onclick="deleteFinanceItem('${item.type}', '${item.id}')">🗑️</button>`;
+                }
+
+                let typeLabel, typeClass;
+                if (isInvoice) {
+                    if (item.type === 'return') { typeLabel = 'مرجوعی'; typeClass = 'returns'; }
+                    else if (item.type === 'sale') { typeLabel = 'فروش'; typeClass = 'sales'; }
+                    else { typeLabel = 'فاکتور'; typeClass = 'invoice'; }
+                } else {
+                    const labels = { sales: 'فروش', expenses: 'هزینه', returns: 'مرجوعی', wages: 'دستمزد' };
+                    typeLabel = labels[item.type] || item.type;
+                    typeClass = item.type;
+                }
+
+                let description = item.description || '-';
+                if (isInvoice) { 
+                    description = item.customerName || 'مشتری حذف شده'; 
+                    if (isOrphan) description += ' <span class="orphan-badge">مشتری حذف شده</span>'; 
+                }
+
+                html += `<tr>
+                    <td>${escapeHtml(date)}</td>
+                    <td><span class="type-badge ${typeClass}">${typeLabel}</span></td>
+                    <td>${escapeHtml(description)}</td>
+                    <td><span class="money">${formatMoney(item.amount || item.total || 0)}</span> تومان</td>
+                    <td>${actionButtons}</td>
+                </tr>`;
+            });
+            financeTableBody.innerHTML = html;
+            renderPagination(totalPages, totalItems);
+        }
+
+        function renderPagination(totalPages, totalItems) {
+            if (totalPages <= 1) {
+                paginationContainer.innerHTML = '';
+                return;
+            }
+            let html = `
+                <button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>قبلی</button>
+            `;
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button class="${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+            html += `
+                <button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>بعدی</button>
+                <span class="page-info">صفحه ${currentPage} از ${totalPages}</span>
+            `;
+            paginationContainer.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            const totalPages = Math.ceil((financeData.allItems || []).filter(item => {
+                if (currentTypeFilter === 'all') return true;
+                if (currentTypeFilter === 'sales') return (item.isInvoice && item.type === 'sale') || (!item.isInvoice && item.type === 'sales');
+                if (currentTypeFilter === 'returns') return (item.isInvoice && item.type === 'return') || (!item.isInvoice && item.type === 'returns');
+                if (currentTypeFilter === 'expenses') return !item.isInvoice && item.type === 'expenses';
+                if (currentTypeFilter === 'wages') return !item.isInvoice && item.type === 'wages';
+                if (currentTypeFilter === 'invoices') return item.isInvoice === true;
+                return false;
+            }).length / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+        }
+
+        async function deleteFinanceItem(type, id) {
+            if (!confirm('آیا مطمئن هستید این تراکنش حذف شود؟')) return;
+            try {
+                const response = await fetch(`/api/finance/${type}/${id}`, { method: 'DELETE', headers: getHeaders() });
+                const result = await response.json();
+                if (result.success) { await loadFinanceData(); showNotification('تراکنش با موفقیت حذف شد.', 'success', '✅ موفق'); }
+                else alert(result.message || 'خطا در حذف');
+            } catch (error) { console.error(error); alert('خطا در حذف تراکنش'); }
+        }
+
+        async function deleteInvoiceFromFinance(invoiceId) {
+            if (!confirm('آیا مطمئن هستید این فاکتور حذف شود؟ این عمل قابل بازگشت نیست.')) return;
+            try {
+                const response = await fetch(`/api/invoices/${invoiceId}`, { method: 'DELETE', headers: getHeaders() });
+                const result = await response.json();
+                if (result.success) { await loadFinanceData(); showNotification('فاکتور با موفقیت حذف شد.', 'success', '✅ موفق'); }
+                else alert(result.message || 'خطا در حذف فاکتور');
+            } catch (error) { console.error(error); alert('خطا در حذف فاکتور'); }
+        }
+
+        function showInvoicesList() {
+            tableTitle.textContent = '📄 لیست فاکتورها';
+            currentTypeFilter = 'invoices';
+            typeFilterSelect.value = 'invoices';
+            currentPage = 1;
+            updateUI();
+        }
+
+        function viewInvoiceDetail(invoiceId) {
+            const invoice = financeData.invoices.find(inv => String(inv.id) === String(invoiceId));
+            if (!invoice) { alert('فاکتور پیدا نشد.'); return; }
+            const modal = document.getElementById('invoiceDetailModal');
+            const content = document.getElementById('invoiceDetailContent');
+            let itemsHtml = '';
+            if (invoice.items && invoice.items.length > 0) {
+                itemsHtml = `<table class="items-table"><thead><tr><th>نام کالا</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead><tbody>${invoice.items.map(item => `<tr><td>${escapeHtml(item.name || '-')}</td><td>${formatMoney(item.quantity || 0)}</td><td>${formatMoney(item.price || 0)}</td><td>${formatMoney((item.quantity || 0) * (item.price || 0))}</td></tr>`).join('')}</tbody></table>`;
+            }
+            let imagesHtml = '';
+            if (invoice.images && invoice.images.length > 0) {
+                imagesHtml = `<div class="images-gallery">${invoice.images.map(img => `<img src="${img.data || img.url}" alt="عکس محصول" onerror="this.style.display='none'">`).join('')}</div>`;
+            }
+            const typeText = invoice.type === 'return' ? '🔄 مرجوعی' : (invoice.type === 'sale' ? '✅ فروش' : '📄 فاکتور');
+            const customerProfileBtn = invoice.customerId
+                ? `<button onclick="goToCustomerProfile('${invoice.customerId}')" style="margin-top:10px;background:#0a1628;color:white;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:bold;">👤 مشاهده پروفایل مشتری</button>`
+                : '';
+            content.innerHTML = `
+                <div style="margin-bottom:10px;">
+                    <div class="detail-row"><span class="label">📋 شماره فاکتور</span><span class="value">${escapeHtml(invoice.invoiceNumber || '-')}</span></div>
+                    <div class="detail-row"><span class="label">📅 تاریخ</span><span class="value">${escapeHtml(invoice.date || '-')}</span></div>
+                    <div class="detail-row"><span class="label">👤 مشتری</span><span class="value">${escapeHtml(invoice.customerName || 'مشتری حذف شده')} ${invoice.isOrphan ? '<span class="orphan-badge">مشتری حذف شده</span>' : ''}</span></div>
+                    <div class="detail-row"><span class="label">📞 تلفن مشتری</span><span class="value">${escapeHtml(invoice.customerPhone || '-')}</span></div>
+                    <div class="detail-row"><span class="label">📍 آدرس مشتری</span><span class="value">${escapeHtml(invoice.customerAddress || '-')}</span></div>
+                    <div class="detail-row"><span class="label">🏷️ نوع فاکتور</span><span class="value">${typeText}</span></div>
+                    <div class="detail-row"><span class="label">💰 جمع کل</span><span class="value money">${formatMoney(invoice.total || 0)} تومان</span></div>
+                    <div class="detail-row"><span class="label">🏷️ تخفیف</span><span class="value money">${formatMoney(invoice.discount || 0)} تومان</span></div>
+                    <div class="detail-row"><span class="label">📝 توضیحات</span><span class="value">${escapeHtml(invoice.description || '-')}</span></div>
+                </div>
+                ${itemsHtml ? `<div style="margin-top:16px;"><strong>🛒 اقلام فاکتور</strong>${itemsHtml}</div>` : ''}
+                ${imagesHtml ? `<div style="margin-top:16px;"><strong>📷 عکس‌های محصول</strong>${imagesHtml}</div>` : ''}
+                ${customerProfileBtn}
+            `;
+            document.getElementById('invoiceDetailTitle').textContent = 'فاکتور شماره ' + (invoice.invoiceNumber || '-');
+            modal.classList.add('show');
+        }
+        function closeInvoiceDetailModal() { document.getElementById('invoiceDetailModal').classList.remove('show'); }
+
+        function goToCustomerProfile(customerId) {
+            window.location.href = '/?customer=' + encodeURIComponent(customerId);
+        }
+
+        function openFinanceModal(type) {
+            const titles = { sales: 'ثبت فروش جدید', expenses: 'ثبت هزینه جدید', returns: 'ثبت مرجوعی جدید', wages: 'ثبت دستمزد جدید' };
+            financeType.value = type;
+            financeModalTitle.textContent = titles[type] || 'ثبت تراکنش جدید';
+            financeAmount.value = '';
+            financeDescription.value = '';
+            financeDate.value = getTodayPersianDate();
+            financeModal.classList.add('show');
+            setTimeout(() => financeAmount.focus(), 100);
+        }
+        function closeFinanceModal() { financeModal.classList.remove('show'); }
+
+        financeForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const type = financeType.value;
+            const amount = parseMoney(financeAmount.value);
+            const description = financeDescription.value.trim();
+            const persianDate = financeDate.value.trim();
+            if (!amount || amount <= 0) { alert('لطفاً مبلغ معتبر وارد کنید.'); return; }
+            if (!description) { alert('لطفاً شرح تراکنش را وارد کنید.'); return; }
+            if (!persianDate) { alert('لطفاً تاریخ را وارد کنید.'); return; }
+            try {
+                const response = await fetch(`/api/finance/${type}`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ amount, description, date: persianDate }) });
+                const result = await response.json();
+                if (result.success) { closeFinanceModal(); await loadFinanceData(); showNotification('تراکنش با موفقیت ثبت شد.', 'success', '✅ موفق'); }
+                else alert('خطا در ثبت: ' + result.message);
+            } catch (error) { console.error(error); alert('خطا در ثبت تراکنش'); }
+        });
+
+        typeFilterSelect.addEventListener('change', function() {
+            currentTypeFilter = this.value;
+            if (currentTypeFilter === 'invoices') tableTitle.textContent = '📄 لیست فاکتورها'; else tableTitle.textContent = '📋 آخرین تراکنش‌ها';
+            currentPage = 1;
+            updateUI();
+        });
+
+        financeModal.addEventListener('click', function(e) { if (e.target === this) closeFinanceModal(); });
+
+        hamburgerMenu.addEventListener('click', function() {
+            this.classList.toggle('open');
+            exportModal.classList.add('show');
+        });
+        closeExportModal.addEventListener('click', function() {
+            exportModal.classList.remove('show');
+            hamburgerMenu.classList.remove('open');
+        });
+        exportModal.addEventListener('click', function(e) {
+            if (e.target === this) { exportModal.classList.remove('show'); hamburgerMenu.classList.remove('open'); }
+        });
+
+        document.querySelectorAll('.export-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const type = this.dataset.export;
+                exportModal.classList.remove('show');
+                hamburgerMenu.classList.remove('open');
+                if (type === 'logout') {
+                    localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = '/login.html';
+                } else if (type === 'all') {
+                    exportAllDataExcel();
+                } else if (type === 'dashboard') {
+                    window.location.href = '/dashboard.html';
+                } else if (type === 'messaging') {
+                    window.location.href = '/messaging.html';
+                } else if (type === 'contact') {
+                    window.location.href = '/contact.html';
+                }
+            });
+        });
+
+        async function exportAllDataExcel() {
+            try {
+                const [customersRes, financeRes, warehouseRes] = await Promise.all([
+                    fetch('/api/customers', { headers: getHeaders() }),
+                    fetch('/api/finance', { headers: getHeaders() }),
+                    fetch('/api/warehouse', { headers: getHeaders() })
+                ]);
+                const customersResult = await customersRes.json();
+                const financeResult = await financeRes.json();
+                const warehouseResult = await warehouseRes.json();
+                const customersData = customersResult.data || [];
+                const finance = financeResult.data || { sales: [], expenses: [], returns: [], wages: [], invoices: [] };
+                const warehouse = warehouseResult.data || { items: [], movements: [] };
+
+                let html = `<html dir="rtl"><head><meta charset="UTF-8"><title>گزارش کامل</title></head><body>`;
+                html += `<h2>👥 مشتریان</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>نام</th><th>شماره</th><th>آدرس</th><th>نوع</th><th>وضعیت</th><th>تعداد فاکتور</th><th>مجموع فروش</th></tr>`;
+                customersData.forEach(c => {
+                    const total = (c.invoices || []).reduce((s, inv) => s + (Number(inv.total) || 0), 0);
+                    const status = c.active ? 'فعال' : c.identified ? 'شناسایی‌شده' : c.noCooperation ? 'عدم همکاری' : 'غیرفعال';
+                    html += `<tr><td>${escapeHtml(c.name || '')}</td><td>${escapeHtml(c.phone || '')}</td><td>${escapeHtml(c.address || '')}</td><td>${escapeHtml(c.type || '')}</td><td>${status}</td><td>${(c.invoices || []).length}</td><td>${formatMoney(total)}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>📄 فاکتورها</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>مشتری</th><th>شماره فاکتور</th><th>تاریخ</th><th>مبلغ</th><th>توضیحات</th></tr>`;
+                customersData.forEach(c => (c.invoices || []).forEach(inv => {
+                    html += `<tr><td>${escapeHtml(c.name || '')}</td><td>${escapeHtml(inv.invoiceNumber || '')}</td><td>${escapeHtml(inv.date || '')}</td><td>${formatMoney(inv.total || 0)}</td><td>${escapeHtml(inv.description || '')}</td></tr>`;
+                }));
+                finance.invoices.forEach(inv => {
+                    html += `<tr><td>${escapeHtml(inv.customerName || (inv.isOrphan ? 'مشتری حذف شده' : 'نامشخص'))}</td><td>${escapeHtml(inv.invoiceNumber || '')}</td><td>${escapeHtml(inv.date || '')}</td><td>${formatMoney(inv.total || 0)}</td><td>${escapeHtml(inv.description || '')}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>💰 مالی</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>تاریخ</th><th>نوع</th><th>شرح</th><th>مبلغ</th></tr>`;
+                const allFinance = [];
+                finance.sales.forEach(f => allFinance.push({ ...f, typeName: 'فروش' }));
+                finance.expenses.forEach(f => allFinance.push({ ...f, typeName: 'هزینه' }));
+                finance.returns.forEach(f => allFinance.push({ ...f, typeName: 'مرجوعی' }));
+                finance.wages.forEach(f => allFinance.push({ ...f, typeName: 'دستمزد' }));
+                allFinance.forEach(f => html += `<tr><td>${escapeHtml(f.date || '')}</td><td>${f.typeName}</td><td>${escapeHtml(f.description || '')}</td><td>${formatMoney(f.amount || 0)}</td></tr>`);
+                html += `</table><hr>`;
+
+                html += `<h2>📦 انبار - کالاها</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>نام</th><th>کد</th><th>موجودی</th><th>قیمت</th><th>حداقل موجودی</th><th>توضیحات</th></tr>`;
+                (warehouse.items || []).forEach(item => {
+                    html += `<tr><td>${escapeHtml(item.name || '')}</td><td>${escapeHtml(item.sku || '-')}</td><td>${item.quantity || 0}</td><td>${formatMoney(item.price || 0)}</td><td>${item.minStock || 0}</td><td>${escapeHtml(item.description || '')}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>📦 انبار - حرکات</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>تاریخ</th><th>کالا</th><th>نوع</th><th>تعداد</th><th>فاکتور</th><th>مشتری</th><th>توضیحات</th></tr>`;
+                (warehouse.movements || []).forEach(m => {
+                    const item = (warehouse.items || []).find(i => String(i.id) === String(m.itemId));
+                    const itemName = item ? item.name : 'کالای حذف‌شده';
+                    html += `<tr><td>${escapeHtml(m.date || '')}</td><td>${escapeHtml(itemName)}</td><td>${escapeHtml(m.type || '')}</td><td>${m.quantity || 0}</td><td>${escapeHtml(m.invoiceNumber || '-')}</td><td>${escapeHtml(m.customerName || '')}</td><td>${escapeHtml(m.description || '')}</td></tr>`;
+                });
+                html += `</table></body></html>`;
+
+                const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'گزارش-پیوما.xls';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+                showNotification('گزارش اکسل با موفقیت دانلود شد.', 'success', '✅ موفق');
+            } catch (error) {
+                console.error('خطا در خروجی اکسل:', error);
+                showNotification('خطا در ایجاد خروجی اکسل', 'error', '❌ خطا');
+            }
+        }
+
+        loadFinanceData();
+    </script>
+</body>
+</html>

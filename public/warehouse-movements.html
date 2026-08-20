@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>گزارش کامل انبار | پیوما</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease; }
+        body.loaded { opacity: 1; }
+        .warehouse-movements-page { max-width: 900px; margin: 25px auto; padding: 0 20px; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .page-header h1 { font-size: 22px; font-weight: 800; color: #0a1628; font-family: 'Yekan Bakh', 'Playfair Display', serif; }
+        .back-button { background: transparent; border: 2px solid #0a1628; color: #0a1628; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.3s ease; text-decoration: none; display: inline-block; }
+        .back-button:hover { background: #0a1628; color: white; }
+        .panel { background: white; border-radius: 16px; border: 1px solid #e7e9ee; box-shadow: 0 4px 15px rgba(0,0,0,0.04); overflow: hidden; margin-bottom: 25px; }
+        .panel-header { padding: 18px 22px; border-bottom: 1px solid #e7e9ee; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .panel-header h3 { margin: 0; font-size: 18px; color: #0a1628; }
+        .panel-body { padding: 15px 22px; }
+        .movement-log-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f1f3; font-size: 13px; }
+        .movement-type-in { background: #d1fae5; color: #065f46; padding: 2px 10px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+        .movement-type-out { background: #fee2e2; color: #b91c1c; padding: 2px 10px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+        .movement-type-return { background: #fef3c7; color: #92400e; padding: 2px 10px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+        .empty-state { text-align: center; padding: 40px; color: #7a8aa8; }
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px; flex-wrap: wrap; }
+        .pagination button { background: white; border: 1px solid #e7e9ee; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.3s ease; }
+        .pagination button:hover { background: #0a1628; color: white; }
+        .pagination button.active { background: #0a1628; color: white; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination .page-info { font-size: 13px; color: #7a8aa8; margin: 0 5px; }
+        .confirm-modal .modal-box { max-width: 400px; text-align: center; }
+        .confirm-modal .confirm-icon { font-size: 48px; margin-bottom: 12px; display: block; }
+        .confirm-modal h3 { font-size: 20px; color: var(--primary); margin-bottom: 10px; }
+        .confirm-modal p { color: var(--text-light); font-size: 14px; line-height: 1.8; margin-bottom: 20px; }
+        .confirm-modal .confirm-actions { display: flex; gap: 10px; }
+        .confirm-modal .confirm-actions button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; transition: all 0.3s ease; }
+        .confirm-modal .confirm-actions .btn-cancel { background: #f3f4f6; color: #4b5563; }
+        .confirm-modal .confirm-actions .btn-cancel:hover { background: #e5e7eb; }
+        .confirm-modal .confirm-actions .btn-danger { background: #ef4444; color: white; }
+        .confirm-modal .confirm-actions .btn-danger:hover { background: #dc2626; }
+        @media (max-width: 768px) {
+            .warehouse-movements-page { padding: 10px; }
+            .page-header { flex-direction: column; align-items: stretch; text-align: center; }
+            .back-button { align-self: center; }
+            .panel-body { padding: 10px; }
+            .movement-log-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <div class="brand-logo">piuuma</div>
+            <div style="font-size:18px;font-weight:bold;color:#0a1628;margin-top:5px;">📋 گزارش کامل انبار</div>
+        </div>
+        <div class="topbar-actions">
+            <button id="hamburgerMenu" class="hamburger-menu" aria-label="منو">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="warehouse-movements-page">
+        <div class="page-header">
+            <h1>📋 گزارش کامل ورود و خروج انبار</h1>
+            <a href="/warehouse.html" class="back-button">🔙 بازگشت به انبار</a>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h3>🔄 گزارش کامل ورود و خروج انبار</h3>
+            </div>
+            <div class="panel-body" id="movementListContainer">
+                <div class="empty-state">در حال بارگذاری...</div>
+            </div>
+            <div id="movementPaginationContainer" class="pagination"></div>
+        </div>
+    </main>
+
+    <!-- مودال جزئیات فاکتور -->
+    <div id="invoiceDetailModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="invoiceDetailTitle">جزئیات فاکتور</h2>
+                <button class="modal-close" onclick="closeInvoiceDetailModal()">×</button>
+            </div>
+            <div id="invoiceDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- مودال تأیید حذف -->
+    <div id="confirmModal" class="modal confirm-modal">
+        <div class="modal-box">
+            <span class="confirm-icon">⚠️</span>
+            <h3 id="confirmTitle">آیا مطمئن هستید؟</h3>
+            <p id="confirmMessage">این عملیات قابل بازگشت نیست.</p>
+            <div class="confirm-actions">
+                <button class="btn-cancel" id="confirmCancel">انصراف</button>
+                <button class="btn-danger" id="confirmOk">تأیید</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- منوی سه‌خط -->
+    <div id="exportModal" class="modal">
+        <div class="modal-box export-modal-box">
+            <div class="modal-header">
+                <h2>منوی برنامه</h2>
+                <button id="closeExportModal" class="modal-close">×</button>
+            </div>
+            <div class="export-options">
+                <button class="export-option" data-export="dashboard"><span class="export-icon">🏠</span><div><strong>پیومای من</strong></div></button>
+                <button class="export-option" data-export="messaging"><span class="export-icon">💬</span><div><strong>مدیریت پیام‌ها و پیام انبوه</strong></div></button>
+                <button class="export-option" data-export="contact"><span class="export-icon">📞</span><div><strong>ارتباط با پیوما</strong></div></button>
+                <button class="export-option" data-export="excel"><span class="export-icon">📊</span><div><strong>خروجی اطلاعات اکسل</strong></div></button>
+                <button class="export-option" data-export="logout"><span class="export-icon">🚪</span><div><strong>خروج از حساب</strong></div></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <nav class="bottom-nav">
+        <a href="/finance.html" class="nav-item" id="navFinance"><span class="nav-label">مدیریت مالی</span></a>
+        <a href="/" class="nav-item" id="navCustomers"><span class="nav-label">باشگاه مشتریان</span></a>
+        <a href="/warehouse.html" class="nav-item active" id="navWarehouse"><span class="nav-label">انبار</span></a>
+    </nav>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.body.classList.add('loaded');
+            loadWarehouseData();
+        });
+
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; }
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        if (userData.isAdmin) { window.location.href = '/admin.html'; }
+
+        function getHeaders() {
+            return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+        }
+
+        function showNotification(message, type = 'info', title = '') {
+            const container = document.getElementById('notificationContainer');
+            if (!container) { alert(message); return; }
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            const titles = { success: 'موفق', error: 'خطا', warning: 'هشدار', info: 'اطلاع' };
+            const notif = document.createElement('div');
+            notif.className = 'notification ' + type;
+            notif.innerHTML = `
+                <span class="notif-icon">${icons[type] || 'ℹ️'}</span>
+                <div class="notif-content">
+                    <div class="notif-title">${title || titles[type] || 'اطلاع'}</div>
+                    <div class="notif-message">${message}</div>
+                </div>
+                <button class="notif-close">×</button>
+                <div class="notif-progress"><div class="bar"></div></div>
+            `;
+            container.appendChild(notif);
+            const closeBtn = notif.querySelector('.notif-close');
+            closeBtn.addEventListener('click', function() {
+                const n = this.closest('.notification');
+                if (n) { n.classList.add('hiding'); setTimeout(() => { if (n.parentNode) n.remove(); }, 400); }
+            });
+            setTimeout(() => {
+                if (notif.parentNode) {
+                    notif.classList.add('hiding');
+                    setTimeout(() => { if (notif.parentNode) notif.remove(); }, 400);
+                }
+            }, 4000);
+        }
+
+        function formatMoney(value) {
+            return Number(value || 0).toLocaleString('en-US');
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function confirmAction(title, message, onConfirm) {
+            const modal = document.getElementById('confirmModal');
+            const titleEl = document.getElementById('confirmTitle');
+            const msgEl = document.getElementById('confirmMessage');
+            const okBtn = document.getElementById('confirmOk');
+            const cancelBtn = document.getElementById('confirmCancel');
+
+            if (!modal) { if (confirm(message)) onConfirm(); return; }
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            modal.classList.add('show');
+
+            const cleanup = () => {
+                modal.classList.remove('show');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+            okBtn.onclick = () => { cleanup(); onConfirm(); };
+            cancelBtn.onclick = cleanup;
+            modal.onclick = (e) => { if (e.target === modal) cleanup(); };
+        }
+
+        let warehouseData = { items: [], movements: [] };
+        let movementPage = 1;
+        const movementPageSize = 10;
+
+        async function loadWarehouseData() {
+            try {
+                const response = await fetch('/api/warehouse', { headers: getHeaders() });
+                const result = await response.json();
+                if (result.success) {
+                    warehouseData = result.data;
+                    if (!warehouseData.items) warehouseData.items = [];
+                    if (!warehouseData.movements) warehouseData.movements = [];
+                    renderMovements();
+                } else {
+                    document.getElementById('movementListContainer').innerHTML = `<div class="empty-state">خطا در دریافت داده‌ها</div>`;
+                    document.getElementById('movementPaginationContainer').innerHTML = '';
+                }
+            } catch (error) {
+                console.error('خطا در بارگذاری انبار:', error);
+                document.getElementById('movementListContainer').innerHTML = `<div class="empty-state">خطا در دریافت داده‌ها</div>`;
+                document.getElementById('movementPaginationContainer').innerHTML = '';
+            }
+        }
+
+        async function saveWarehouseData() {
+            try {
+                const response = await fetch('/api/warehouse', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify(warehouseData)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    return true;
+                } else {
+                    showNotification(result.message || 'خطا در ذخیره', 'error', '❌ خطا');
+                    return false;
+                }
+            } catch (error) {
+                console.error('خطا در ذخیره:', error);
+                showNotification('خطا در ذخیره اطلاعات', 'error', '❌ خطا');
+                return false;
+            }
+        }
+
+        function renderMovements() {
+            const container = document.getElementById('movementListContainer');
+            const movements = warehouseData.movements.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+            if (movements.length === 0) {
+                container.innerHTML = `<div class="empty-state">هنوز حرکتی ثبت نشده است.</div>`;
+                document.getElementById('movementPaginationContainer').innerHTML = '';
+                return;
+            }
+
+            const totalItems = movements.length;
+            const totalPages = Math.ceil(totalItems / movementPageSize);
+            if (movementPage > totalPages) movementPage = totalPages || 1;
+            const start = (movementPage - 1) * movementPageSize;
+            const end = start + movementPageSize;
+            const pageItems = movements.slice(start, end);
+
+            let html = '';
+            pageItems.forEach(m => {
+                const item = warehouseData.items.find(i => String(i.id) === String(m.itemId));
+                const itemName = item ? item.name : 'کالای حذف‌شده';
+
+                let typeClass, typeText, sign;
+                if (m.type === 'sale') { typeClass = 'movement-type-out'; typeText = '🛒 فروش'; sign = '-'; }
+                else if (m.type === 'return') { typeClass = 'movement-type-return'; typeText = '🔄 مرجوعی'; sign = '+'; }
+                else if (m.type === 'in') { typeClass = 'movement-type-in'; typeText = '📥 ورود'; sign = '+'; }
+                else if (m.type === 'out') { typeClass = 'movement-type-out'; typeText = '📤 خروج'; sign = '-'; }
+                else if (m.type === 'reverse-sale') { typeClass = 'movement-type-return'; typeText = '↩️ برگشت از فروش'; sign = '+'; }
+                else if (m.type === 'reverse-return') { typeClass = 'movement-type-out'; typeText = '↩️ برگشت از مرجوعی'; sign = '-'; }
+                else { typeClass = 'movement-type-return'; typeText = '🔄 مرجوعی/بازگشت'; sign = '+'; }
+
+                const hasInvoice = m.invoiceId;
+                const invoiceInfo = hasInvoice ? `فاکتور #${m.invoiceNumber}` : '—';
+                const customerInfo = m.customerName ? ` | ${m.customerName}` : '';
+
+                html += `
+                    <div class="movement-log-item">
+                        <div>
+                            <strong>${escapeHtml(itemName)}</strong>
+                            <div style="color:#999;font-size:11px;">
+                                ${escapeHtml(m.date || '')} | <span class="${typeClass}">${typeText} ${sign}${m.quantity}</span>
+                                ${hasInvoice ? '<br>📄 ' + escapeHtml(invoiceInfo) + customerInfo : ''}
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            ${hasInvoice ? `<button onclick="viewInvoiceFromMovement('${m.invoiceId}')" style="background:none;border:none;cursor:pointer;font-size:18px;" title="مشاهده فاکتور">👁️</button>` : ''}
+                            <button onclick="deleteMovement('${m.id}')" style="background:none;border:none;cursor:pointer;color:#dc2626;font-size:18px;">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            renderPagination(totalPages, totalItems);
+        }
+
+        function renderPagination(totalPages, totalItems) {
+            const container = document.getElementById('movementPaginationContainer');
+            if (!container || totalPages <= 1) {
+                if (container) container.innerHTML = '';
+                return;
+            }
+
+            let html = `<button onclick="goToMovementPage(${movementPage - 1})" ${movementPage === 1 ? 'disabled' : ''}>قبلی</button>`;
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button class="${i === movementPage ? 'active' : ''}" onclick="goToMovementPage(${i})">${i}</button>`;
+            }
+            html += `<button onclick="goToMovementPage(${movementPage + 1})" ${movementPage === totalPages ? 'disabled' : ''}>بعدی</button>
+                     <span class="page-info">صفحه ${movementPage} از ${totalPages}</span>`;
+            container.innerHTML = html;
+        }
+
+        function goToMovementPage(page) {
+            const totalPages = Math.ceil(warehouseData.movements.length / movementPageSize);
+            if (page < 1 || page > totalPages) return;
+            movementPage = page;
+            renderMovements();
+        }
+
+        async function deleteMovement(movementId) {
+            confirmAction('حذف گزارش', 'آیا مطمئن هستید این حرکت حذف شود؟', async function() {
+                warehouseData.movements = warehouseData.movements.filter(m => String(m.id) !== String(movementId));
+                const saved = await saveWarehouseData();
+                if (saved) {
+                    renderMovements();
+                    showNotification('گزارش حرکت حذف شد.', 'success', '✅ موفق');
+                }
+            });
+        }
+
+        async function viewInvoiceFromMovement(invoiceId) {
+            try {
+                const [custRes, finRes] = await Promise.all([
+                    fetch('/api/customers', { headers: getHeaders() }),
+                    fetch('/api/finance', { headers: getHeaders() })
+                ]);
+                const custResult = await custRes.json();
+                const finResult = await finRes.json();
+
+                let invoice = null;
+                const customers = custResult.data || [];
+                for (const c of customers) {
+                    const inv = (c.invoices || []).find(i => String(i.id) === String(invoiceId));
+                    if (inv) { invoice = { ...inv, customerName: c.name, customerPhone: c.phone, customerAddress: c.address, customerId: c.id }; break; }
+                }
+                if (!invoice) {
+                    const finInvoice = (finResult.data?.invoices || []).find(i => String(i.id) === String(invoiceId));
+                    if (finInvoice) invoice = { ...finInvoice, customerAddress: finInvoice.customerAddress || '', customerId: finInvoice.customerId || null };
+                }
+
+                if (!invoice) {
+                    showNotification('فاکتور پاک شده است', 'error', '❌ خطا');
+                    return;
+                }
+
+                let itemsHtml = '';
+                if (invoice.items && invoice.items.length) {
+                    itemsHtml = `<table class="product-table"><thead><tr><th>نام</th><th>کد</th><th>تعداد</th><th>قیمت</th><th>جمع</th></tr></thead><tbody>`;
+                    invoice.items.forEach(item => {
+                        itemsHtml += `<tr><td>${escapeHtml(item.name || '-')}</td><td>${escapeHtml(item.code || '-')}</td><td>${item.quantity || 0}</td><td>${formatMoney(item.price || 0)}</td><td>${formatMoney(item.total || 0)}</td></tr>`;
+                    });
+                    itemsHtml += `</tbody></table>`;
+                }
+
+                const customerProfileBtn = invoice.customerId
+                    ? `<button onclick="goToCustomerProfile('${invoice.customerId}')" style="margin-top:10px;background:#0a1628;color:white;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:bold;">👤 مشاهده پروفایل مشتری</button>`
+                    : '';
+
+                document.getElementById('invoiceDetailTitle').textContent = `فاکتور #${invoice.invoiceNumber || '-'}`;
+                document.getElementById('invoiceDetailContent').innerHTML = `
+                    <p><strong>مشتری:</strong> ${escapeHtml(invoice.customerName || 'مشتری حذف شده')}</p>
+                    ${invoice.customerPhone ? `<p><strong>تلفن:</strong> ${escapeHtml(invoice.customerPhone)}</p>` : ''}
+                    ${invoice.customerAddress ? `<p><strong>آدرس:</strong> ${escapeHtml(invoice.customerAddress)}</p>` : ''}
+                    <p><strong>تاریخ:</strong> ${escapeHtml(invoice.date || '-')}</p>
+                    <p><strong>مبلغ کل:</strong> ${formatMoney(invoice.total || 0)} تومان</p>
+                    ${itemsHtml}
+                    ${customerProfileBtn}
+                `;
+                document.getElementById('invoiceDetailModal').classList.add('show');
+            } catch (error) {
+                console.error(error);
+                showNotification('خطا در دریافت فاکتور', 'error', '❌ خطا');
+            }
+        }
+
+        function goToCustomerProfile(customerId) {
+            window.location.href = '/?customer=' + encodeURIComponent(customerId);
+        }
+
+        function closeInvoiceDetailModal() {
+            document.getElementById('invoiceDetailModal').classList.remove('show');
+        }
+
+        // منوی سه‌خط
+        const hamburgerMenu = document.getElementById('hamburgerMenu');
+        const exportModal = document.getElementById('exportModal');
+        const closeExportModal = document.getElementById('closeExportModal');
+
+        hamburgerMenu.addEventListener('click', function() {
+            this.classList.toggle('open');
+            exportModal.classList.add('show');
+        });
+        closeExportModal.addEventListener('click', function() {
+            exportModal.classList.remove('show');
+            hamburgerMenu.classList.remove('open');
+        });
+        exportModal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                exportModal.classList.remove('show');
+                hamburgerMenu.classList.remove('open');
+            }
+        });
+
+        document.querySelectorAll('.export-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const type = this.dataset.export;
+                exportModal.classList.remove('show');
+                hamburgerMenu.classList.remove('open');
+                if (type === 'dashboard') {
+                    window.location.href = '/dashboard.html';
+                } else if (type === 'messaging') {
+                    window.location.href = '/messaging.html';
+                } else if (type === 'contact') {
+                    window.location.href = '/contact.html';
+                } else if (type === 'excel') {
+                    exportAllDataExcel();
+                } else if (type === 'logout') {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    window.location.href = '/login.html';
+                }
+            });
+        });
+
+        async function exportAllDataExcel() {
+            try {
+                const [customersRes, financeRes, warehouseRes] = await Promise.all([
+                    fetch('/api/customers', { headers: getHeaders() }),
+                    fetch('/api/finance', { headers: getHeaders() }),
+                    fetch('/api/warehouse', { headers: getHeaders() })
+                ]);
+                const customersResult = await customersRes.json();
+                const financeResult = await financeRes.json();
+                const warehouseResult = await warehouseRes.json();
+                const customersData = customersResult.data || [];
+                const finance = financeResult.data || { sales: [], expenses: [], returns: [], wages: [], invoices: [] };
+                const warehouse = warehouseResult.data || { items: [], movements: [] };
+
+                let html = `<html dir="rtl"><head><meta charset="UTF-8"><title>گزارش کامل</title></head><body>`;
+                html += `<h2>👥 مشتریان</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>نام</th><th>شماره</th><th>آدرس</th><th>نوع</th><th>وضعیت</th><th>تعداد فاکتور</th><th>مجموع فروش</th></tr>`;
+                customersData.forEach(c => {
+                    const total = (c.invoices || []).reduce((s, inv) => s + (Number(inv.total) || 0), 0);
+                    const status = c.active ? 'فعال' : c.identified ? 'شناسایی‌شده' : c.noCooperation ? 'عدم همکاری' : 'غیرفعال';
+                    html += `<tr><td>${escapeHtml(c.name || '')}</td><td>${escapeHtml(c.phone || '')}</td><td>${escapeHtml(c.address || '')}</td><td>${escapeHtml(c.type || '')}</td><td>${status}</td><td>${(c.invoices || []).length}</td><td>${formatMoney(total)}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>📄 فاکتورها</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>مشتری</th><th>شماره فاکتور</th><th>تاریخ</th><th>مبلغ</th><th>توضیحات</th></tr>`;
+                customersData.forEach(c => (c.invoices || []).forEach(inv => {
+                    html += `<tr><td>${escapeHtml(c.name || '')}</td><td>${escapeHtml(inv.invoiceNumber || '')}</td><td>${escapeHtml(inv.date || '')}</td><td>${formatMoney(inv.total || 0)}</td><td>${escapeHtml(inv.description || '')}</td></tr>`;
+                }));
+                finance.invoices.forEach(inv => {
+                    html += `<tr><td>${escapeHtml(inv.customerName || (inv.isOrphan ? 'مشتری حذف شده' : 'نامشخص'))}</td><td>${escapeHtml(inv.invoiceNumber || '')}</td><td>${escapeHtml(inv.date || '')}</td><td>${formatMoney(inv.total || 0)}</td><td>${escapeHtml(inv.description || '')}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>💰 مالی</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>تاریخ</th><th>نوع</th><th>شرح</th><th>مبلغ</th></tr>`;
+                const allFinance = [];
+                finance.sales.forEach(f => allFinance.push({ ...f, typeName: 'فروش' }));
+                finance.expenses.forEach(f => allFinance.push({ ...f, typeName: 'هزینه' }));
+                finance.returns.forEach(f => allFinance.push({ ...f, typeName: 'مرجوعی' }));
+                finance.wages.forEach(f => allFinance.push({ ...f, typeName: 'دستمزد' }));
+                allFinance.forEach(f => html += `<tr><td>${escapeHtml(f.date || '')}</td><td>${f.typeName}</td><td>${escapeHtml(f.description || '')}</td><td>${formatMoney(f.amount || 0)}</td></tr>`);
+                html += `</table><hr>`;
+
+                html += `<h2>📦 انبار - کالاها</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>نام</th><th>کد</th><th>موجودی</th><th>قیمت</th><th>حداقل موجودی</th><th>توضیحات</th></tr>`;
+                (warehouse.items || []).forEach(item => {
+                    html += `<tr><td>${escapeHtml(item.name || '')}</td><td>${escapeHtml(item.sku || '-')}</td><td>${item.quantity || 0}</td><td>${formatMoney(item.price || 0)}</td><td>${item.minStock || 0}</td><td>${escapeHtml(item.description || '')}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>📦 انبار - حرکات</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>تاریخ</th><th>کالا</th><th>نوع</th><th>تعداد</th><th>فاکتور</th><th>مشتری</th><th>توضیحات</th></tr>`;
+                (warehouse.movements || []).forEach(m => {
+                    const item = (warehouse.items || []).find(i => String(i.id) === String(m.itemId));
+                    const itemName = item ? item.name : 'کالای حذف‌شده';
+                    html += `<tr><td>${escapeHtml(m.date || '')}</td><td>${escapeHtml(itemName)}</td><td>${escapeHtml(m.type || '')}</td><td>${m.quantity || 0}</td><td>${escapeHtml(m.invoiceNumber || '-')}</td><td>${escapeHtml(m.customerName || '')}</td><td>${escapeHtml(m.description || '')}</td></tr>`;
+                });
+                html += `</table></body></html>`;
+
+                const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'گزارش-پیوما.xls';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+                showNotification('گزارش اکسل با موفقیت دانلود شد.', 'success', '✅ موفق');
+            } catch (error) {
+                console.error('خطا در خروجی اکسل:', error);
+                showNotification('خطا در ایجاد خروجی اکسل', 'error', '❌ خطا');
+            }
+        }
+    </script>
+</body>
+</html>

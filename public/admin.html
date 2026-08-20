@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیریت | پیوما</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-page { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px; }
+        .admin-header h1 { font-family: 'Yekan Bakh', 'Playfair Display', serif; color: #0a1628; }
+        .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-box { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); border: 1px solid #e7e9ee; text-align: center; }
+        .stat-box .num { font-size: 32px; font-weight: 900; color: #0a1628; }
+        .stat-box .label { font-size: 12px; color: #7a8aa8; }
+        .user-table { background: white; border-radius: 16px; border: 1px solid #e7e9ee; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.04); }
+        .user-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .user-table th { text-align: right; padding: 14px 18px; background: #f8f9fb; color: #7a8aa8; font-weight: 700; border-bottom: 1px solid #e7e9ee; }
+        .user-table td { padding: 14px 18px; border-bottom: 1px solid #f0f1f3; }
+        .user-table tr:hover td { background: #fafbfc; }
+        .status-badge { padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .status-badge.admin { background: #dbeafe; color: #1e40af; }
+        .status-badge.user { background: #d1fae5; color: #065f46; }
+        .btn-sm { padding: 6px 14px; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; font-family: inherit; transition: all 0.3s ease; }
+        .btn-sm:hover { transform: translateY(-2px); }
+        .btn-edit { background: #e0e7ff; color: #1e40af; }
+        .btn-edit:hover { background: #1e40af; color: white; }
+        .btn-delete { background: #fee2e2; color: #dc2626; }
+        .btn-delete:hover { background: #dc2626; color: white; }
+        .btn-add { background: #0a1628; color: white; padding: 12px 24px; border: none; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.3s ease; font-family: inherit; }
+        .btn-add:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(10,22,40,0.12); }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-box { background: white; border-radius: 20px; padding: 30px; max-width: 450px; width: 100%; }
+        .modal-box h2 { margin-bottom: 20px; color: #0a1628; }
+        .modal-box .form-group { margin-bottom: 16px; }
+        .modal-box .form-group label { display: block; font-size: 12px; font-weight: 700; color: #7a8aa8; margin-bottom: 6px; }
+        .modal-box .form-group input, .modal-box .form-group select { width: 100%; padding: 12px 14px; border: 2px solid #e7e9ee; border-radius: 10px; font-size: 14px; font-family: inherit; outline: none; }
+        .modal-box .form-group input:focus, .modal-box .form-group select:focus { border-color: #0a1628; }
+        .modal-box .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+        .modal-box .modal-actions button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .modal-box .modal-actions .btn-save { background: #0a1628; color: white; }
+        .modal-box .modal-actions .btn-cancel { background: #eef0f3; color: #1f2937; }
+        .empty-state { text-align: center; padding: 40px; color: #7a8aa8; }
+        @media (max-width: 768px) { .admin-header { flex-direction: column; align-items: stretch; } }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div><h1>👑 پنل مدیریت</h1></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button id="logoutBtn" style="background:#fee2e2;color:#dc2626;border:2px solid #dc2626;padding:10px 20px;border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;">خروج</button>
+        </div>
+    </header>
+
+    <main class="admin-page">
+        <div class="admin-header">
+            <h1>مدیریت کاربران</h1>
+            <button class="btn-add" id="openAddUserModal">➕ افزودن کاربر جدید</button>
+        </div>
+        <div class="admin-stats" id="adminStats">
+            <div class="stat-box"><div class="num" id="totalUsers">0</div><div class="label">👥 کل کاربران</div></div>
+            <div class="stat-box"><div class="num" id="adminCount">0</div><div class="label">👑 ادمین‌ها</div></div>
+            <div class="stat-box"><div class="num" id="userCount">0</div><div class="label">👤 کاربران عادی</div></div>
+        </div>
+
+        <div class="user-table">
+            <table>
+                <thead><tr><th>شماره</th><th>نام</th><th>نقش</th><th>تاریخ ثبت</th><th>عملیات</th></tr></thead>
+                <tbody id="userTableBody"><tr><td colspan="5" style="text-align:center;color:#999;padding:30px;">در حال بارگذاری...</td></tr></tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- مودال افزودن کاربر -->
+    <div id="addUserModal" class="modal">
+        <div class="modal-box">
+            <h2>➕ افزودن کاربر جدید</h2>
+            <form id="addUserForm">
+                <div class="form-group"><label>شماره موبایل</label><input type="text" id="newUserPhone" placeholder="مثلاً 09123456789" required></div>
+                <div class="form-group"><label>نام</label><input type="text" id="newUserName" placeholder="نام کاربر" required></div>
+                <div class="form-group"><label>رمز عبور</label><input type="text" id="newUserPassword" placeholder="رمز عبور" required></div>
+                <div class="form-group"><label>نقش</label>
+                    <select id="newUserRole">
+                        <option value="false">کاربر عادی</option>
+                        <option value="true">ادمین</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn-save">ذخیره</button>
+                    <button type="button" class="btn-cancel" onclick="closeAddUserModal()">انصراف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال ویرایش کاربر -->
+    <div id="editUserModal" class="modal">
+        <div class="modal-box">
+            <h2>✏️ ویرایش کاربر</h2>
+            <form id="editUserForm">
+                <input type="hidden" id="editUserPhone">
+                <div class="form-group"><label>نام</label><input type="text" id="editUserName" required></div>
+                <div class="form-group"><label>رمز عبور جدید (اختیاری)</label><input type="text" id="editUserPassword" placeholder="برای تغییر وارد کنید"></div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn-save">ذخیره</button>
+                    <button type="button" class="btn-cancel" onclick="closeEditUserModal()">انصراف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.body.classList.add('loaded');
+        });
+
+        const token = localStorage.getItem('token');
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        if (!token) window.location.href = '/login.html';
+        if (!userData.isAdmin) window.location.href = '/';
+
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            localStorage.removeItem('token'); localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        });
+
+        function getHeaders() {
+            return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+        }
+
+        function escapeHtml(t) { return String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/admin/users', { headers: getHeaders() });
+                const result = await res.json();
+                if (!result.success) {
+                    document.getElementById('userTableBody').innerHTML = `<tr><td colspan="5" style="text-align:center;color:#dc2626;padding:30px;">${result.message}</td></tr>`;
+                    return;
+                }
+                const users = result.data || [];
+                renderUsers(users);
+            } catch (e) {
+                document.getElementById('userTableBody').innerHTML = `<tr><td colspan="5" style="text-align:center;color:#dc2626;padding:30px;">خطا در دریافت کاربران</td></tr>`;
+            }
+        }
+
+        function renderUsers(users) {
+            const tbody = document.getElementById('userTableBody');
+            if (users.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#999;padding:30px;">هیچ کاربری ثبت نشده است.</td></tr>`;
+                return;
+            }
+            let html = '', total = 0, admins = 0, normals = 0;
+            users.forEach(user => {
+                total++;
+                if (user.isAdmin) admins++; else normals++;
+                const roleClass = user.isAdmin ? 'admin' : 'user';
+                const roleText = user.isAdmin ? '👑 ادمین' : '👤 کاربر';
+                const isMain = user.phone === '09934499039';
+                html += `
+                    <tr>
+                        <td>${escapeHtml(user.phone)}</td>
+                        <td><strong>${escapeHtml(user.name)}</strong></td>
+                        <td><span class="status-badge ${roleClass}">${roleText}</span></td>
+                        <td>${user.createdAt ? new Date(user.createdAt).toLocaleDateString('fa-IR') : '-'}</td>
+                        <td>
+                            ${!isMain ? `
+                                <button class="btn-sm btn-edit" onclick="openEditUserModal('${user.phone}')">✏️</button>
+                                <button class="btn-sm btn-delete" onclick="deleteUser('${user.phone}')">🗑️</button>
+                            ` : '<span style="color:#999;font-size:11px;">غیرقابل تغییر</span>'}
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+            document.getElementById('totalUsers').textContent = total;
+            document.getElementById('adminCount').textContent = admins;
+            document.getElementById('userCount').textContent = normals;
+        }
+
+        function openAddUserModal() {
+            document.getElementById('addUserModal').classList.add('show');
+            document.getElementById('newUserPhone').value = '';
+            document.getElementById('newUserName').value = '';
+            document.getElementById('newUserPassword').value = '';
+            document.getElementById('newUserRole').value = 'false';
+        }
+        function closeAddUserModal() { document.getElementById('addUserModal').classList.remove('show'); }
+
+        document.getElementById('openAddUserModal').addEventListener('click', openAddUserModal);
+
+        document.getElementById('addUserForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const phone = document.getElementById('newUserPhone').value.trim();
+            const name = document.getElementById('newUserName').value.trim();
+            const password = document.getElementById('newUserPassword').value.trim();
+            const isAdmin = document.getElementById('newUserRole').value === 'true';
+            if (!phone || !name || !password) { alert('لطفاً همه فیلدها را پر کنید.'); return; }
+            try {
+                const res = await fetch('/api/admin/users', {
+                    method: 'POST', headers: getHeaders(),
+                    body: JSON.stringify({ phone, name, password, isAdmin })
+                });
+                const result = await res.json();
+                if (result.success) { closeAddUserModal(); loadUsers(); } else { alert(result.message); }
+            } catch (e) { alert('خطا در ارتباط با سرور'); }
+        });
+
+        document.getElementById('addUserModal').addEventListener('click', function(e) { if (e.target === this) closeAddUserModal(); });
+
+        // ===== ویرایش =====
+        async function openEditUserModal(phone) {
+            const res = await fetch('/api/admin/users', { headers: getHeaders() });
+            const result = await res.json();
+            const user = result.data.find(u => u.phone === phone);
+            if (!user) return;
+            document.getElementById('editUserPhone').value = phone;
+            document.getElementById('editUserName').value = user.name || '';
+            document.getElementById('editUserPassword').value = '';
+            document.getElementById('editUserModal').classList.add('show');
+        }
+
+        function closeEditUserModal() { document.getElementById('editUserModal').classList.remove('show'); }
+
+        document.getElementById('editUserForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const phone = document.getElementById('editUserPhone').value;
+            const name = document.getElementById('editUserName').value.trim();
+            const password = document.getElementById('editUserPassword').value.trim();
+            if (!name) { alert('نام را وارد کنید.'); return; }
+            const body = { name };
+            if (password) body.password = password;
+            try {
+                const res = await fetch(`/api/admin/users/${phone}`, {
+                    method: 'PUT', headers: getHeaders(),
+                    body: JSON.stringify(body)
+                });
+                const result = await res.json();
+                if (result.success) { closeEditUserModal(); loadUsers(); } else { alert(result.message); }
+            } catch (e) { alert('خطا در ارتباط با سرور'); }
+        });
+
+        document.getElementById('editUserModal').addEventListener('click', function(e) { if (e.target === this) closeEditUserModal(); });
+
+        async function deleteUser(phone) {
+            if (!confirm(`آیا مطمئن هستید کاربر ${phone} حذف شود؟`)) return;
+            try {
+                const res = await fetch(`/api/admin/users/${phone}`, { method: 'DELETE', headers: getHeaders() });
+                const result = await res.json();
+                if (result.success) { loadUsers(); } else { alert(result.message); }
+            } catch (e) { alert('خطا در حذف'); }
+        }
+
+        loadUsers();
+    </script>
+
+</body>
+</html>

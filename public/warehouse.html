@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>انبار | پیوما</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease; }
+        body.loaded { opacity: 1; }
+        .warehouse-page { max-width: 1200px; margin: 25px auto; padding: 0 25px; }
+        .warehouse-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .warehouse-header h1 { font-size: 24px; font-weight: 800; color: #0a1628; font-family: 'Yekan Bakh', 'Playfair Display', serif; }
+        .warehouse-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-box { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); border: 1px solid #e7e9ee; text-align: center; }
+        .stat-box .num { font-size: 28px; font-weight: 900; color: #0a1628; }
+        .stat-box .label { font-size: 12px; color: #7a8aa8; margin-top: 4px; }
+        .stat-box.warning .num { color: #dc2626; }
+        .stat-box.success .num { color: #16a34a; }
+        .warehouse-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 25px; }
+        .warehouse-actions button { padding: 12px 24px; border: none; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.3s ease; font-family: inherit; }
+        .btn-add-product { background: #0a1628; color: white; }
+        .btn-add-product:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        .panel { background: white; border-radius: 16px; border: 1px solid #e7e9ee; box-shadow: 0 4px 15px rgba(0,0,0,0.04); overflow: hidden; margin-bottom: 25px; }
+        .panel-header { padding: 18px 22px; border-bottom: 1px solid #e7e9ee; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .panel-header h3 { margin: 0; font-size: 18px; color: #0a1628; }
+        .panel-body { padding: 15px 22px; }
+        .search-input { padding: 10px 14px; border: 2px solid rgba(10,22,40,0.06); border-radius: 10px; font-family: inherit; font-size: 13px; outline: none; direction: rtl; width: 100%; max-width: 300px; }
+        .search-input:focus { border-color: var(--primary); }
+        .product-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .product-table th { text-align: right; padding: 10px 12px; background: #f8f9fb; color: #737b8c; font-weight: bold; border-bottom: 1px solid #e7e9ee; }
+        .product-table td { padding: 10px 12px; border-bottom: 1px solid #f0f1f3; }
+        .product-table tr:hover td { background: #fafbfc; }
+        .low-stock { color: #dc2626; font-weight: bold; }
+        .ok-stock { color: #16a34a; font-weight: bold; }
+        .action-btns button { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 6px; transition: all 0.2s ease; }
+        .action-btns .edit-btn:hover { background: #e0e7ff; color: #1e40af; }
+        .action-btns .delete-btn:hover { background: #fee2e2; color: #dc2626; }
+        .movement-log-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f1f3; font-size: 13px; }
+        .movement-type-in { background: #d1fae5; color: #065f46; padding: 2px 10px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+        .movement-type-out { background: #fee2e2; color: #b91c1c; padding: 2px 10px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+        .movement-type-return { background: #fef3c7; color: #92400e; padding: 2px 10px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+        .modal-box { max-width: 550px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 700; color: #7a8aa8; margin-bottom: 6px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px 14px; border: 2px solid rgba(10,22,40,0.06); border-radius: 10px; font-size: 14px; font-family: inherit; outline: none; transition: all 0.3s ease; }
+        .form-group input:focus, .form-group textarea:focus { border-color: #0a1628; box-shadow: 0 0 0 3px rgba(10,22,40,0.04); }
+        .form-group textarea { min-height: 60px; resize: vertical; }
+        .save-button { width: 100%; padding: 14px; background: #0a1628; color: white; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; transition: all 0.3s ease; font-family: inherit; }
+        .save-button:hover { background: #1e293b; }
+        .empty-state { text-align: center; padding: 40px; color: #7a8aa8; }
+        .related-invoices { margin-top: 20px; }
+        .related-invoices table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .related-invoices th, .related-invoices td { padding: 6px 10px; border-bottom: 1px solid #f0f1f3; text-align: right; }
+        .related-invoices th { background: #f8f9fb; color: #737b8c; }
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px; flex-wrap: wrap; }
+        .pagination button { background: white; border: 1px solid #e7e9ee; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.3s ease; }
+        .pagination button:hover { background: #0a1628; color: white; }
+        .pagination button.active { background: #0a1628; color: white; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination .page-info { font-size: 13px; color: #7a8aa8; margin: 0 5px; }
+        .confirm-modal .modal-box { max-width: 400px; text-align: center; }
+        .confirm-modal .confirm-icon { font-size: 48px; margin-bottom: 12px; display: block; }
+        .confirm-modal h3 { font-size: 20px; color: var(--primary); margin-bottom: 10px; }
+        .confirm-modal p { color: var(--text-light); font-size: 14px; line-height: 1.8; margin-bottom: 20px; }
+        .confirm-modal .confirm-actions { display: flex; gap: 10px; }
+        .confirm-modal .confirm-actions button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; transition: all 0.3s ease; }
+        .confirm-modal .confirm-actions .btn-cancel { background: #f3f4f6; color: #4b5563; }
+        .confirm-modal .confirm-actions .btn-cancel:hover { background: #e5e7eb; }
+        .confirm-modal .confirm-actions .btn-danger { background: #ef4444; color: white; }
+        .confirm-modal .confirm-actions .btn-danger:hover { background: #dc2626; }
+        @media (max-width: 768px) {
+            .warehouse-page { padding: 10px; }
+            .warehouse-header { flex-direction: column; align-items: stretch; text-align: center; }
+            .warehouse-actions { justify-content: center; }
+            .warehouse-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .stat-box { padding: 12px; }
+            .stat-box .num { font-size: 20px; }
+            .stat-box .label { font-size: 10px; }
+            .panel-header { flex-direction: column; align-items: stretch; }
+            .search-input { width: 100%; max-width: none; }
+            .product-table { font-size: 12px; }
+            .panel-body { padding: 10px; overflow-x: auto; }
+            .product-table th, .product-table td { padding: 8px 6px; white-space: nowrap; }
+            .action-btns button { font-size: 14px; padding: 2px 4px; }
+        }
+        @media (max-width: 480px) {
+            .warehouse-stats { grid-template-columns: 1fr; }
+            .stat-box .num { font-size: 24px; }
+            .product-table { font-size: 11px; }
+            .product-table th, .product-table td { padding: 6px 4px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <div class="brand-logo">piuuma</div>
+            <div style="font-size:18px;font-weight:bold;color:#0a1628;margin-top:5px;">📦 انبار</div>
+        </div>
+        <div class="topbar-actions">
+            <button id="hamburgerMenu" class="hamburger-menu" aria-label="منو">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="warehouse-page">
+        <div class="warehouse-header">
+            <h1>📦 مدیریت انبار</h1>
+            <div class="warehouse-actions">
+                <button class="btn-add-product" onclick="openAddProductModal()">➕ افزودن کالا</button>
+            </div>
+        </div>
+
+        <div class="warehouse-stats" id="warehouseStats">
+            <div class="stat-box"><div class="num" id="totalProducts">0</div><div class="label">📦 تعداد کالاها</div></div>
+            <div class="stat-box warning"><div class="num" id="lowStockCount">0</div><div class="label">⚠️ کالاهای رو به اتمام</div></div>
+            <div class="stat-box success"><div class="num" id="totalStock">0</div><div class="label">✅ مجموع موجودی</div></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h3>📋 کالاها</h3>
+                <input type="text" id="productSearch" class="search-input" placeholder="🔍 جستجوی کالا...">
+            </div>
+            <div class="panel-body">
+                <div id="productListContainer"><div class="empty-state">در حال بارگذاری...</div></div>
+                <div id="productPaginationContainer" class="pagination"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header"><h3>🔄 گزارش ورود و خروج</h3></div>
+            <div class="panel-body" id="movementLogContainer"><div class="empty-state">در حال بارگذاری...</div></div>
+        </div>
+    </main>
+
+    <!-- مودال افزودن/ویرایش کالا -->
+    <div id="productModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="productModalTitle">افزودن کالا</h2>
+                <button class="modal-close" onclick="closeProductModal()">×</button>
+            </div>
+            <form id="productForm">
+                <input type="hidden" id="editProductId">
+                <div class="form-group"><label>نام کالا</label><input type="text" id="productName" placeholder="مثلاً شمع" required></div>
+                <div class="form-group"><label>کد کالا (اختیاری)</label><input type="text" id="productSku" placeholder="مثلاً SH-001"></div>
+                <div class="form-group"><label>موجودی (عدد)</label><input type="number" id="productQuantity" min="0" value="0" required></div>
+                <div class="form-group"><label>قیمت (تومان)</label><input type="text" id="productPrice" inputmode="numeric" placeholder="۰" oninput="formatNumberInput(this)"></div>
+                <div class="form-group"><label>حداقل موجودی (عدد)</label><input type="number" id="productMinStock" min="0" value="5"></div>
+                <div class="form-group"><label>توضیحات</label><textarea id="productDescription" placeholder="توضیحات کالا..."></textarea></div>
+                <button type="submit" class="save-button">ذخیره کالا</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال جزئیات فاکتور از گزارش -->
+    <div id="invoiceDetailModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="invoiceDetailTitle">جزئیات فاکتور</h2>
+                <button class="modal-close" onclick="closeInvoiceDetailModal()">×</button>
+            </div>
+            <div id="invoiceDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- مودال تأیید حذف -->
+    <div id="confirmModal" class="modal confirm-modal">
+        <div class="modal-box">
+            <span class="confirm-icon">⚠️</span>
+            <h3 id="confirmTitle">آیا مطمئن هستید؟</h3>
+            <p id="confirmMessage">این عملیات قابل بازگشت نیست.</p>
+            <div class="confirm-actions">
+                <button class="btn-cancel" id="confirmCancel">انصراف</button>
+                <button class="btn-danger" id="confirmOk">تأیید</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- منوی سه‌خط -->
+    <div id="exportModal" class="modal">
+        <div class="modal-box export-modal-box">
+            <div class="modal-header">
+                <h2>منوی برنامه</h2>
+                <button id="closeExportModal" class="modal-close">×</button>
+            </div>
+            <div class="export-options">
+                <button class="export-option" data-export="dashboard"><span class="export-icon">🏠</span><div><strong>پیومای من</strong></div></button>
+                <button class="export-option" data-export="messaging"><span class="export-icon">💬</span><div><strong>مدیریت پیام‌ها و پیام انبوه</strong></div></button>
+                <button class="export-option" data-export="contact"><span class="export-icon">📞</span><div><strong>ارتباط با پیوما</strong></div></button>
+                <button class="export-option" data-export="excel"><span class="export-icon">📊</span><div><strong>خروجی اطلاعات اکسل</strong></div></button>
+                <button class="export-option" data-export="logout"><span class="export-icon">🚪</span><div><strong>خروج از حساب</strong></div></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <nav class="bottom-nav">
+        <a href="/finance.html" class="nav-item" id="navFinance"><span class="nav-label">مدیریت مالی</span></a>
+        <a href="/" class="nav-item" id="navCustomers"><span class="nav-label">باشگاه مشتریان</span></a>
+        <a href="/warehouse.html" class="nav-item active" id="navWarehouse"><span class="nav-label">انبار</span></a>
+    </nav>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.body.classList.add('loaded');
+            loadWarehouseData();
+        });
+
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; }
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        if (userData.isAdmin) { window.location.href = '/admin.html'; }
+
+        function getHeaders() {
+            return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+        }
+
+        function showNotification(message, type = 'info', title = '') {
+            const container = document.getElementById('notificationContainer');
+            if (!container) { alert(message); return; }
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            const titles = { success: 'موفق', error: 'خطا', warning: 'هشدار', info: 'اطلاع' };
+            const notif = document.createElement('div');
+            notif.className = 'notification ' + type;
+            notif.innerHTML = `
+                <span class="notif-icon">${icons[type] || 'ℹ️'}</span>
+                <div class="notif-content">
+                    <div class="notif-title">${title || titles[type] || 'اطلاع'}</div>
+                    <div class="notif-message">${message}</div>
+                </div>
+                <button class="notif-close">×</button>
+                <div class="notif-progress"><div class="bar"></div></div>
+            `;
+            container.appendChild(notif);
+            const closeBtn = notif.querySelector('.notif-close');
+            closeBtn.addEventListener('click', function() {
+                const n = this.closest('.notification');
+                if (n) { n.classList.add('hiding'); setTimeout(() => { if (n.parentNode) n.remove(); }, 400); }
+            });
+            setTimeout(() => {
+                if (notif.parentNode) {
+                    notif.classList.add('hiding');
+                    setTimeout(() => { if (notif.parentNode) notif.remove(); }, 400);
+                }
+            }, 4000);
+        }
+
+        function formatMoney(value) {
+            return Number(value || 0).toLocaleString('en-US');
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function formatNumberInput(input) {
+            const digits = input.value.replace(/[^\d]/g, '');
+            if (digits) {
+                input.value = Number(digits).toLocaleString('en-US');
+            } else {
+                input.value = '';
+            }
+        }
+
+        function confirmAction(title, message, onConfirm) {
+            const modal = document.getElementById('confirmModal');
+            const titleEl = document.getElementById('confirmTitle');
+            const msgEl = document.getElementById('confirmMessage');
+            const okBtn = document.getElementById('confirmOk');
+            const cancelBtn = document.getElementById('confirmCancel');
+
+            if (!modal) { if (confirm(message)) onConfirm(); return; }
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            modal.classList.add('show');
+
+            const cleanup = () => {
+                modal.classList.remove('show');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+            okBtn.onclick = () => { cleanup(); onConfirm(); };
+            cancelBtn.onclick = cleanup;
+            modal.onclick = (e) => { if (e.target === modal) cleanup(); };
+        }
+
+        let warehouseData = { items: [], movements: [] };
+        let searchQuery = '';
+        let productPage = 1;
+        const productPageSize = 10;
+
+        async function loadWarehouseData() {
+            try {
+                const response = await fetch('/api/warehouse', { headers: getHeaders() });
+                const result = await response.json();
+                if (result.success) {
+                    warehouseData = result.data;
+                    if (!warehouseData.items) warehouseData.items = [];
+                    if (!warehouseData.movements) warehouseData.movements = [];
+                    renderAll();
+                } else {
+                    document.getElementById('productListContainer').innerHTML = `<div class="empty-state">خطا در دریافت داده‌ها</div>`;
+                    document.getElementById('movementLogContainer').innerHTML = `<div class="empty-state">خطا در دریافت داده‌ها</div>`;
+                }
+            } catch (error) {
+                console.error('خطا در بارگذاری انبار:', error);
+                document.getElementById('productListContainer').innerHTML = `<div class="empty-state">خطا در دریافت داده‌ها</div>`;
+                document.getElementById('movementLogContainer').innerHTML = `<div class="empty-state">خطا در دریافت داده‌ها</div>`;
+            }
+        }
+
+        async function saveWarehouseData() {
+            try {
+                const response = await fetch('/api/warehouse', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify(warehouseData)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    return true;
+                } else {
+                    showNotification(result.message || 'خطا در ذخیره', 'error', '❌ خطا');
+                    return false;
+                }
+            } catch (error) {
+                console.error('خطا در ذخیره:', error);
+                showNotification('خطا در ذخیره اطلاعات', 'error', '❌ خطا');
+                return false;
+            }
+        }
+
+        function renderAll() {
+            renderStats();
+            renderProducts();
+            renderMovements();
+        }
+
+        function renderStats() {
+            const totalProducts = warehouseData.items.length;
+            const lowStockCount = warehouseData.items.filter(item => (item.quantity || 0) <= (item.minStock || 0)).length;
+            const totalStock = warehouseData.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+            document.getElementById('totalProducts').textContent = totalProducts;
+            document.getElementById('lowStockCount').textContent = lowStockCount;
+            document.getElementById('totalStock').textContent = totalStock;
+        }
+
+        function renderProducts() {
+            const container = document.getElementById('productListContainer');
+            const paginationContainer = document.getElementById('productPaginationContainer');
+
+            let filtered = warehouseData.items.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+            if (searchQuery) {
+                const q = searchQuery.toLowerCase();
+                filtered = filtered.filter(item =>
+                    (item.name || '').toLowerCase().includes(q) ||
+                    (item.sku || '').toLowerCase().includes(q)
+                );
+            }
+
+            const totalItems = filtered.length;
+            const totalPages = Math.ceil(totalItems / productPageSize);
+            if (productPage > totalPages) productPage = totalPages || 1;
+            const start = (productPage - 1) * productPageSize;
+            const end = start + productPageSize;
+            const pageItems = filtered.slice(start, end);
+
+            if (pageItems.length === 0) {
+                container.innerHTML = `<div class="empty-state">هیچ کالایی یافت نشد.</div>`;
+                paginationContainer.innerHTML = '';
+                return;
+            }
+
+            let html = `<table class="product-table">
+                <thead><tr><th>نام</th><th>کد</th><th>موجودی</th><th>قیمت</th><th>حداقل</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                <tbody>`;
+            pageItems.forEach(item => {
+                const low = (item.quantity || 0) <= (item.minStock || 0);
+                const statusClass = low ? 'low-stock' : 'ok-stock';
+                const statusText = low ? '⚠️ رو به اتمام' : '✅ موجود';
+                html += `<tr>
+                    <td>${escapeHtml(item.name || '')}</td>
+                    <td>${escapeHtml(item.sku || '-')}</td>
+                    <td>${item.quantity || 0} عدد</td>
+                    <td>${formatMoney(item.price || 0)} تومان</td>
+                    <td>${item.minStock || 0} عدد</td>
+                    <td class="${statusClass}">${statusText}</td>
+                    <td class="action-btns">
+                        <button class="edit-btn" onclick="editProduct('${item.id}')">✏️</button>
+                        <button class="delete-btn" onclick="deleteProduct('${item.id}')">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+
+            renderProductPagination(totalPages, totalItems);
+        }
+
+        function renderProductPagination(totalPages, totalItems) {
+            const container = document.getElementById('productPaginationContainer');
+            if (!container || totalPages <= 1) {
+                if (container) container.innerHTML = '';
+                return;
+            }
+
+            let html = `<button onclick="goToProductPage(${productPage - 1})" ${productPage === 1 ? 'disabled' : ''}>قبلی</button>`;
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button class="${i === productPage ? 'active' : ''}" onclick="goToProductPage(${i})">${i}</button>`;
+            }
+            html += `<button onclick="goToProductPage(${productPage + 1})" ${productPage === totalPages ? 'disabled' : ''}>بعدی</button>
+                     <span class="page-info">صفحه ${productPage} از ${totalPages}</span>`;
+            container.innerHTML = html;
+        }
+
+        function goToProductPage(page) {
+            const totalPages = Math.ceil(warehouseData.items.length / productPageSize);
+            if (page < 1 || page > totalPages) return;
+            productPage = page;
+            renderProducts();
+        }
+
+        function renderMovements() {
+            const container = document.getElementById('movementLogContainer');
+            const movements = warehouseData.movements.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+            if (movements.length === 0) {
+                container.innerHTML = `<div class="empty-state">هنوز حرکتی ثبت نشده است.</div>`;
+                return;
+            }
+
+            const visibleMovements = movements.slice(0, 5);
+            let html = '';
+            visibleMovements.forEach(m => {
+                const item = warehouseData.items.find(i => String(i.id) === String(m.itemId));
+                const itemName = item ? item.name : 'کالای حذف‌شده';
+
+                let typeClass, typeText, sign;
+                if (m.type === 'sale') { typeClass = 'movement-type-out'; typeText = '🛒 فروش'; sign = '-'; }
+                else if (m.type === 'return') { typeClass = 'movement-type-return'; typeText = '🔄 مرجوعی'; sign = '+'; }
+                else if (m.type === 'in') { typeClass = 'movement-type-in'; typeText = '📥 ورود'; sign = '+'; }
+                else if (m.type === 'out') { typeClass = 'movement-type-out'; typeText = '📤 خروج'; sign = '-'; }
+                else if (m.type === 'reverse-sale') { typeClass = 'movement-type-return'; typeText = '↩️ برگشت از فروش'; sign = '+'; }
+                else if (m.type === 'reverse-return') { typeClass = 'movement-type-out'; typeText = '↩️ برگشت از مرجوعی'; sign = '-'; }
+                else { typeClass = 'movement-type-return'; typeText = '🔄 مرجوعی/بازگشت'; sign = '+'; }
+
+                const hasInvoice = m.invoiceId;
+                const invoiceInfo = hasInvoice ? `فاکتور #${m.invoiceNumber}` : '—';
+                const customerInfo = m.customerName ? ` | ${m.customerName}` : '';
+
+                html += `
+                    <div class="movement-log-item">
+                        <div>
+                            <strong>${escapeHtml(itemName)}</strong>
+                            <div style="color:#999;font-size:11px;">
+                                ${escapeHtml(m.date || '')} | <span class="${typeClass}">${typeText} ${sign}${m.quantity}</span>
+                                ${hasInvoice ? '<br>📄 ' + escapeHtml(invoiceInfo) + customerInfo : ''}
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            ${hasInvoice ? `<button onclick="viewInvoiceFromMovement('${m.invoiceId}')" style="background:none;border:none;cursor:pointer;font-size:18px;" title="مشاهده فاکتور">👁️</button>` : ''}
+                            <button onclick="deleteMovement('${m.id}')" style="background:none;border:none;cursor:pointer;color:#dc2626;font-size:18px;">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (movements.length > 5) {
+                html += `<div style="text-align:center;margin-top:15px;">
+                    <button class="btn-add-product" onclick="window.location.href='/warehouse-movements.html'" style="background:linear-gradient(135deg,#0a1628,#1e293b);color:white;padding:12px 24px;border:none;border-radius:30px;font-weight:700;font-size:14px;box-shadow:0 8px 25px rgba(10,22,40,0.15);cursor:pointer;">
+                        📋 مشاهده گزارش کامل
+                    </button>
+                </div>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        async function deleteMovement(movementId) {
+            confirmAction('حذف گزارش', 'آیا مطمئن هستید این حرکت حذف شود؟', async function() {
+                warehouseData.movements = warehouseData.movements.filter(m => String(m.id) !== String(movementId));
+                const saved = await saveWarehouseData();
+                if (saved) {
+                    renderAll();
+                    showNotification('گزارش حرکت حذف شد.', 'success', '✅ موفق');
+                }
+            });
+        }
+
+        async function viewInvoiceFromMovement(invoiceId) {
+            try {
+                const [custRes, finRes] = await Promise.all([
+                    fetch('/api/customers', { headers: getHeaders() }),
+                    fetch('/api/finance', { headers: getHeaders() })
+                ]);
+                const custResult = await custRes.json();
+                const finResult = await finRes.json();
+
+                let invoice = null;
+                const customers = custResult.data || [];
+                for (const c of customers) {
+                    const inv = (c.invoices || []).find(i => String(i.id) === String(invoiceId));
+                    if (inv) { invoice = { ...inv, customerName: c.name, customerPhone: c.phone, customerAddress: c.address, customerId: c.id }; break; }
+                }
+                if (!invoice) {
+                    const finInvoice = (finResult.data?.invoices || []).find(i => String(i.id) === String(invoiceId));
+                    if (finInvoice) invoice = { ...finInvoice, customerAddress: finInvoice.customerAddress || '', customerId: finInvoice.customerId || null };
+                }
+
+                if (!invoice) {
+                    showNotification('فاکتور پاک شده است', 'error', '❌ خطا');
+                    return;
+                }
+
+                let itemsHtml = '';
+                if (invoice.items && invoice.items.length) {
+                    itemsHtml = `<table class="product-table"><thead><tr><th>نام</th><th>کد</th><th>تعداد</th><th>قیمت</th><th>جمع</th></tr></thead><tbody>`;
+                    invoice.items.forEach(item => {
+                        itemsHtml += `<tr><td>${escapeHtml(item.name || '-')}</td><td>${escapeHtml(item.code || '-')}</td><td>${item.quantity || 0}</td><td>${formatMoney(item.price || 0)}</td><td>${formatMoney(item.total || 0)}</td></tr>`;
+                    });
+                    itemsHtml += `</tbody></table>`;
+                }
+
+                const customerProfileBtn = invoice.customerId
+                    ? `<button onclick="goToCustomerProfile('${invoice.customerId}')" style="margin-top:10px;background:#0a1628;color:white;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:bold;">👤 مشاهده پروفایل مشتری</button>`
+                    : '';
+
+                document.getElementById('invoiceDetailTitle').textContent = `فاکتور #${invoice.invoiceNumber || '-'}`;
+                document.getElementById('invoiceDetailContent').innerHTML = `
+                    <p><strong>مشتری:</strong> ${escapeHtml(invoice.customerName || 'مشتری حذف شده')}</p>
+                    ${invoice.customerPhone ? `<p><strong>تلفن:</strong> ${escapeHtml(invoice.customerPhone)}</p>` : ''}
+                    ${invoice.customerAddress ? `<p><strong>آدرس:</strong> ${escapeHtml(invoice.customerAddress)}</p>` : ''}
+                    <p><strong>تاریخ:</strong> ${escapeHtml(invoice.date || '-')}</p>
+                    <p><strong>مبلغ کل:</strong> ${formatMoney(invoice.total || 0)} تومان</p>
+                    ${itemsHtml}
+                    ${customerProfileBtn}
+                `;
+                document.getElementById('invoiceDetailModal').classList.add('show');
+            } catch (error) {
+                console.error(error);
+                showNotification('خطا در دریافت فاکتور', 'error', '❌ خطا');
+            }
+        }
+
+        function goToCustomerProfile(customerId) {
+            window.location.href = '/?customer=' + encodeURIComponent(customerId);
+        }
+
+        function closeInvoiceDetailModal() {
+            document.getElementById('invoiceDetailModal').classList.remove('show');
+        }
+
+        function openAddProductModal() {
+            document.getElementById('productModalTitle').textContent = 'افزودن کالا';
+            document.getElementById('editProductId').value = '';
+            document.getElementById('productName').value = '';
+            document.getElementById('productSku').value = '';
+            document.getElementById('productQuantity').value = '0';
+            document.getElementById('productPrice').value = '';
+            document.getElementById('productMinStock').value = '5';
+            document.getElementById('productDescription').value = '';
+            document.getElementById('productModal').classList.add('show');
+        }
+
+        function closeProductModal() {
+            document.getElementById('productModal').classList.remove('show');
+        }
+
+        function editProduct(id) {
+            const item = warehouseData.items.find(i => String(i.id) === String(id));
+            if (!item) return;
+            document.getElementById('productModalTitle').textContent = 'ویرایش کالا';
+            document.getElementById('editProductId').value = id;
+            document.getElementById('productName').value = item.name || '';
+            document.getElementById('productSku').value = item.sku || '';
+            document.getElementById('productQuantity').value = item.quantity || 0;
+            document.getElementById('productPrice').value = item.price ? Number(item.price).toLocaleString('en-US') : '';
+            document.getElementById('productMinStock').value = item.minStock || 0;
+            document.getElementById('productDescription').value = item.description || '';
+            document.getElementById('productModal').classList.add('show');
+        }
+
+        async function deleteProduct(id) {
+            confirmAction('حذف کالا', 'آیا مطمئن هستید این کالا حذف شود؟', async function() {
+                warehouseData.items = warehouseData.items.filter(i => String(i.id) !== String(id));
+                warehouseData.movements = warehouseData.movements.filter(m => String(m.itemId) !== String(id));
+                const saved = await saveWarehouseData();
+                if (saved) {
+                    renderAll();
+                    showNotification('کالا با موفقیت حذف شد.', 'success', '✅ موفق');
+                }
+            });
+        }
+
+        document.getElementById('productSearch').addEventListener('input', function() {
+            searchQuery = this.value.trim();
+            productPage = 1;
+            renderProducts();
+        });
+
+        document.getElementById('productForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editProductId').value;
+            const name = document.getElementById('productName').value.trim();
+            const sku = document.getElementById('productSku').value.trim();
+            const quantity = Number(document.getElementById('productQuantity').value) || 0;
+            const price = Number(document.getElementById('productPrice').value.replace(/[^\d]/g, '')) || 0;
+            const minStock = Number(document.getElementById('productMinStock').value) || 0;
+            const description = document.getElementById('productDescription').value.trim();
+
+            if (!name) {
+                showNotification('نام کالا را وارد کنید.', 'warning', '⚠️ هشدار');
+                return;
+            }
+
+            if (editId) {
+                const item = warehouseData.items.find(i => String(i.id) === editId);
+                if (item) {
+                    const oldQty = Number(item.quantity) || 0;
+                    const diff = quantity - oldQty;
+                    item.name = name;
+                    item.sku = sku;
+                    item.quantity = quantity;
+                    item.price = price;
+                    item.minStock = minStock;
+                    item.description = description;
+                    if (diff > 0) {
+                        warehouseData.movements.push({
+                            id: Date.now() + Math.random().toString(36).slice(2),
+                            itemId: item.id,
+                            type: 'in',
+                            quantity: diff,
+                            description: `افزایش موجودی: ${name}`,
+                            date: new Date().toLocaleDateString('fa-IR'),
+                            createdAt: new Date().toISOString()
+                        });
+                    }
+                }
+            } else {
+                const newItemId = Date.now();
+                warehouseData.items.push({
+                    id: newItemId,
+                    name,
+                    sku,
+                    quantity,
+                    price,
+                    minStock,
+                    description,
+                    createdAt: new Date().toISOString()
+                });
+                if (quantity > 0) {
+                    warehouseData.movements.push({
+                        id: Date.now() + Math.random().toString(36).slice(2),
+                        itemId: newItemId,
+                        type: 'in',
+                        quantity: quantity,
+                        description: `افزودن کالای جدید: ${name}`,
+                        date: new Date().toLocaleDateString('fa-IR'),
+                        createdAt: new Date().toISOString()
+                    });
+                }
+            }
+
+            const saved = await saveWarehouseData();
+            if (saved) {
+                closeProductModal();
+                renderAll();
+                showNotification(editId ? 'کالا ویرایش شد.' : 'کالا اضافه شد.', 'success', '✅ موفق');
+            }
+        });
+
+        document.getElementById('productModal').addEventListener('click', function(e) {
+            if (e.target === this) closeProductModal();
+        });
+        document.getElementById('invoiceDetailModal').addEventListener('click', function(e) {
+            if (e.target === this) closeInvoiceDetailModal();
+        });
+
+        const hamburgerMenu = document.getElementById('hamburgerMenu');
+        const exportModal = document.getElementById('exportModal');
+        const closeExportModal = document.getElementById('closeExportModal');
+
+        hamburgerMenu.addEventListener('click', function() {
+            this.classList.toggle('open');
+            exportModal.classList.add('show');
+        });
+        closeExportModal.addEventListener('click', function() {
+            exportModal.classList.remove('show');
+            hamburgerMenu.classList.remove('open');
+        });
+        exportModal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                exportModal.classList.remove('show');
+                hamburgerMenu.classList.remove('open');
+            }
+        });
+
+        document.querySelectorAll('.export-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const type = this.dataset.export;
+                exportModal.classList.remove('show');
+                hamburgerMenu.classList.remove('open');
+                if (type === 'dashboard') {
+                    window.location.href = '/dashboard.html';
+                } else if (type === 'messaging') {
+                    window.location.href = '/messaging.html';
+                } else if (type === 'contact') {
+                    window.location.href = '/contact.html';
+                } else if (type === 'excel') {
+                    exportAllDataExcel();
+                } else if (type === 'logout') {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    window.location.href = '/login.html';
+                }
+            });
+        });
+
+        async function exportAllDataExcel() {
+            try {
+                const [customersRes, financeRes, warehouseRes] = await Promise.all([
+                    fetch('/api/customers', { headers: getHeaders() }),
+                    fetch('/api/finance', { headers: getHeaders() }),
+                    fetch('/api/warehouse', { headers: getHeaders() })
+                ]);
+                const customersResult = await customersRes.json();
+                const financeResult = await financeRes.json();
+                const warehouseResult = await warehouseRes.json();
+                const customersData = customersResult.data || [];
+                const finance = financeResult.data || { sales: [], expenses: [], returns: [], wages: [], invoices: [] };
+                const warehouse = warehouseResult.data || { items: [], movements: [] };
+
+                let html = `<html dir="rtl"><head><meta charset="UTF-8"><title>گزارش کامل</title></head><body>`;
+                html += `<h2>👥 مشتریان</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>نام</th><th>شماره</th><th>آدرس</th><th>نوع</th><th>وضعیت</th><th>تعداد فاکتور</th><th>مجموع فروش</th></tr>`;
+                customersData.forEach(c => {
+                    const total = (c.invoices || []).reduce((s, inv) => s + (Number(inv.total) || 0), 0);
+                    const status = c.active ? 'فعال' : c.identified ? 'شناسایی‌شده' : c.noCooperation ? 'عدم همکاری' : 'غیرفعال';
+                    html += `<tr><td>${escapeHtml(c.name || '')}</td><td>${escapeHtml(c.phone || '')}</td><td>${escapeHtml(c.address || '')}</td><td>${escapeHtml(c.type || '')}</td><td>${status}</td><td>${(c.invoices || []).length}</td><td>${formatMoney(total)}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>📄 فاکتورها</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>مشتری</th><th>شماره فاکتور</th><th>تاریخ</th><th>مبلغ</th><th>توضیحات</th></tr>`;
+                customersData.forEach(c => (c.invoices || []).forEach(inv => {
+                    html += `<tr><td>${escapeHtml(c.name || '')}</td><td>${escapeHtml(inv.invoiceNumber || '')}</td><td>${escapeHtml(inv.date || '')}</td><td>${formatMoney(inv.total || 0)}</td><td>${escapeHtml(inv.description || '')}</td></tr>`;
+                }));
+                finance.invoices.forEach(inv => {
+                    html += `<tr><td>${escapeHtml(inv.customerName || (inv.isOrphan ? 'مشتری حذف شده' : 'نامشخص'))}</td><td>${escapeHtml(inv.invoiceNumber || '')}</td><td>${escapeHtml(inv.date || '')}</td><td>${formatMoney(inv.total || 0)}</td><td>${escapeHtml(inv.description || '')}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>💰 مالی</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>تاریخ</th><th>نوع</th><th>شرح</th><th>مبلغ</th></tr>`;
+                const allFinance = [];
+                finance.sales.forEach(f => allFinance.push({ ...f, typeName: 'فروش' }));
+                finance.expenses.forEach(f => allFinance.push({ ...f, typeName: 'هزینه' }));
+                finance.returns.forEach(f => allFinance.push({ ...f, typeName: 'مرجوعی' }));
+                finance.wages.forEach(f => allFinance.push({ ...f, typeName: 'دستمزد' }));
+                allFinance.forEach(f => html += `<tr><td>${escapeHtml(f.date || '')}</td><td>${f.typeName}</td><td>${escapeHtml(f.description || '')}</td><td>${formatMoney(f.amount || 0)}</td></tr>`);
+                html += `</table><hr>`;
+
+                html += `<h2>📦 انبار - کالاها</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>نام</th><th>کد</th><th>موجودی</th><th>قیمت</th><th>حداقل موجودی</th><th>توضیحات</th></tr>`;
+                (warehouse.items || []).forEach(item => {
+                    html += `<tr><td>${escapeHtml(item.name || '')}</td><td>${escapeHtml(item.sku || '-')}</td><td>${item.quantity || 0}</td><td>${formatMoney(item.price || 0)}</td><td>${item.minStock || 0}</td><td>${escapeHtml(item.description || '')}</td></tr>`;
+                });
+                html += `</table><hr>`;
+
+                html += `<h2>📦 انبار - حرکات</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>تاریخ</th><th>کالا</th><th>نوع</th><th>تعداد</th><th>فاکتور</th><th>مشتری</th><th>توضیحات</th></tr>`;
+                (warehouse.movements || []).forEach(m => {
+                    const item = (warehouse.items || []).find(i => String(i.id) === String(m.itemId));
+                    const itemName = item ? item.name : 'کالای حذف‌شده';
+                    html += `<tr><td>${escapeHtml(m.date || '')}</td><td>${escapeHtml(itemName)}</td><td>${escapeHtml(m.type || '')}</td><td>${m.quantity || 0}</td><td>${escapeHtml(m.invoiceNumber || '-')}</td><td>${escapeHtml(m.customerName || '')}</td><td>${escapeHtml(m.description || '')}</td></tr>`;
+                });
+                html += `</table></body></html>`;
+
+                const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'گزارش-پیوما.xls';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+                showNotification('گزارش اکسل با موفقیت دانلود شد.', 'success', '✅ موفق');
+            } catch (error) {
+                console.error('خطا در خروجی اکسل:', error);
+                showNotification('خطا در ایجاد خروجی اکسل', 'error', '❌ خطا');
+            }
+        }
+    </script>
+</body>
+</html>
