@@ -1,0 +1,14 @@
+{
+  "09301130163": {
+    "name": "زارعی",
+    "password": "$2b$10$ShLolyXrjUyoH8YlT3QiG.WKuAYuhzefgeCZ6Ptu7R0YodD/KX8ZG",
+    "isAdmin": false,
+    "createdAt": "2026-08-13T14:30:28.348Z"
+  },
+  "09934499039": {
+    "name": "ادمین",
+    "password": "$2b$10$60MXt8wQbdGIWphn8AmJPeptqwEDg3Wadj3mA6ChPdc8xDTm2Dvru",
+    "isAdmin": true,
+    "createdAt": "2026-08-16T06:19:34.650Z"
+  }
+}
